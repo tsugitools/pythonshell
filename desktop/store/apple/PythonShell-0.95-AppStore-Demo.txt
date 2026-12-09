@@ -12,15 +12,15 @@
 - Press Run — show the output.
 - Make a small change and run it again.
 
-**Import and export**
-- Download a Python file to your computer.
-- Upload a Python file from your computer.
-- Demonstrate replacing an existing file.
-
-**Local storage**
+**Storage Within the Application**
 - The application comes with a few built-in sample programs.
-- Files can be created, edited, and deleted.
-- All application data is stored locally.
+- Files can be created, edited, and deleted within the application storagde
+- As files are edited they are autosaved in the application
+
+**Import and export**
+- Download a Python file from PythonShell to your computer.
+- Upload a Python file from your computer into PythonShell.
+- Demonstrate replacing an existing file.
 
 **Conclusion**
 - Completely self-contained.

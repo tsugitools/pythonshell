@@ -66,7 +66,7 @@ python, python playground, learn python, py4e, python for everybody, coding, edi
 
 ## Screenshot caption
 
-`screenshot_01.png` — Edit `hello.py`, press Run, and see `hello py4e` in the Linux-like shell.
+`screenshot_01-0.9.3.png` — Edit `hello.py`, press Run, and see `hello py4e` in the Linux-like shell.
 
 ## Notes for certification testers
 
