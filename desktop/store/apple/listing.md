@@ -66,7 +66,7 @@ python,learn python,coding,education,beginner,editor,shell,py4e,playground
 
 ## What’s New
 
-First Mac App Store release of PythonShell: a free Python playground from Python for Everybody. Edit files, press Run, and use a small Linux-like shell. Python 3.12 is included in the app; no account required.
+Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu. Ready sits next to Run.
 
 ## URLs (required)
 

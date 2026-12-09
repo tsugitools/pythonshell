@@ -6,7 +6,9 @@ Short copy for app-store “What’s new” fields. Newest first.
 
 ## v0.9.4
 
-The Mac and Windows desktop apps include the pinned Pyodide 0.27.5 runtime, so Python starts without a network connection. The website still loads Pyodide from the CDN on first visit.
+Python 3.12 (Pyodide) is included in the Mac and Windows apps, so Run works without a network connection. The website still loads Pyodide from the CDN on first visit.
+
+Closing the last window quits the app on macOS; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu so the top bar stays clear. Ready sits next to Run.
 
 ## v0.9.3
 
