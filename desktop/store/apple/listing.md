@@ -116,7 +116,7 @@ Paste the block below into **both** (1) the Resolution Center reply for Guidelin
 
 PythonShell is a free Mac education app from Python for Everybody (https://www.py4e.com/). There is no login, no user accounts, no in-app purchase, no subscriptions, and no user-generated public content.
 
-1. SCREEN RECORDING. Captured on a physical Mac running the latest macOS, starting with launch and showing the typical flow: https://www.youtube.com/watch?v=f8pSutXWE_c
+1. SCREEN RECORDING. Captured on a physical Mac running the latest macOS, starting with launch and showing the typical flow: https://www.youtube.com/watch?v=S3ZV9YrMPoI
 
 The video launches PythonShell, waits until the shell is ready, runs hello.py (prints hello py4e), then runs main.py and answers the input() prompt. Help → About is shown.
 
