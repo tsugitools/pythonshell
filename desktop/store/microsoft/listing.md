@@ -49,7 +49,7 @@ PythonShell is part of Python for Everybody (https://www.py4e.com/).
 
 ## What’s new in this version
 
-Store identity and Windows packaging updates so PythonShell can be listed in the Microsoft Store. Same playground as before: editor, shell, and in-app Python.
+Python 3.12 is included in the app, so Run works without a network connection. About, Restart runtime, and Reset workspace are in a ⋮ menu so the top bar stays clear. Ready sits next to Run.
 
 ## Search terms
 
