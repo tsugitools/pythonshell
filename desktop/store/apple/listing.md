@@ -66,7 +66,7 @@ python,learn python,coding,education,beginner,editor,shell,py4e,playground
 
 ## What’s New
 
-Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu, and Ready sits next to Run. New file asks for a name inside the app. Import and Export use tray icons. Select a file in the list to edit it. The shell no longer mentions where work is stored.
+Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in the ... menu, and Ready sits next to Run. New file asks for a name inside the app. Import and Export use tray icons. Select a file in the list to edit it. The shell no longer mentions where work is stored.
 
 ## URLs (required)
 
