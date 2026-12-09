@@ -13,7 +13,7 @@ Open the PythonShell Mac app → the **in-flight / 1.0** version (or create a ne
 3. **App Review Information → Notes** (sidebar **App Review**, or the Notes box on the version page) — replace with the review notes below. If you already answered Guideline 2.1 in **Resolution Center** with jsDelivr / “allow the first launch to use the network,” send a short follow-up: the new build bundles Pyodide; testers do not need the network to press Run.
 4. **App Privacy** (left sidebar) — keep **Data Not Collected**. If a privacy answer or free-text note mentioned downloading Pyodide from a CDN, edit it. Optional network: Help can open www.py4e.com; that is not tracking.
 5. **Privacy Policy URL** — still `https://shell.py4e.com/privacy.html`. Deploy the repo `privacy.html` so the live page says the desktop app includes the runtime (the website still uses the CDN).
-6. **Screenshot captions** — `hello.py` / hello py4e, not the old `input()` name prompt unless you still want that as a second shot.
+6. **Screenshot captions** — `howdy.py` with `print('Bur!')`, not the old `input()` name prompt unless you still want that as a second shot.
 
 Promotional text, subtitle, keywords, and support URL did not mention the download. Leave them unless you want a refresh.
 
@@ -146,7 +146,7 @@ Demo account: none.
 
 ## Screenshot caption
 
-Edit hello.py, press Run, and see hello py4e in the Linux-like shell.
+`screenshot_01-0.9.5.png` — `howdy.py` is open with `print('Bur!')`. The shell is ready.
 
 Mac App Store wants 1280×800 or 1440×900 (or 2560×1600 / 2880×1800) Mac screenshots. The current Windows capture in desktop/store/microsoft/ will not meet that size/platform requirement.
 
