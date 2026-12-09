@@ -10,6 +10,9 @@
     var runtime = null;
     var editor = null;
     var ignoreAceChange = false;
+    var editorLoadedFile = null;
+    var editorLoadGen = 0;
+    var LARGE_FILE_BYTES = 200000;
     var busy = false;
     var awaitingInput = false;
     var inputPrompt = '';
@@ -331,6 +334,7 @@
     function flushEditorToWorkspace() {
         var st = workspace.getState();
         var name = st.activeFile;
+        if (editorLoadedFile && editorLoadedFile !== name) return;
         var content;
         if (editor) {
             content = editor.getValue();
@@ -356,6 +360,47 @@
         // Do not key off the Electron user-agent — Chromium embeds (and this
         // in-page browser) also include it, and they need the overwrite picker.
         return location.protocol === 'pythonshell:';
+    }
+
+    function applyElectronCopy() {
+        if (!isElectronApp()) return;
+        var note = $('.storage-note');
+        if (note) {
+            note.textContent = 'Experiment freely.';
+        }
+        // Upload/download still use the file picker, but in the desktop app
+        // those actions are Import and Export.
+        var upload = $('#btn-upload-file');
+        if (upload) {
+            upload.title = 'Import';
+            upload.setAttribute('aria-label', 'Import');
+        }
+        var download = $('#btn-download-file');
+        if (download) {
+            download.title = 'Export';
+            download.setAttribute('aria-label', 'Export');
+        }
+    }
+
+    // Electron does not implement window.prompt(), so New file uses a dialog.
+    function askNewFileName() {
+        var dlg = $('#new-file-dialog');
+        var input = $('#new-file-name');
+        if (!dlg || !input || typeof dlg.showModal !== 'function') {
+            return Promise.resolve(window.prompt('New file name', 'script.py') || '');
+        }
+        input.value = 'script.py';
+        return new Promise(function (resolve) {
+            function onClose() {
+                dlg.removeEventListener('close', onClose);
+                var name = dlg.returnValue === 'ok' ? String(input.value || '').trim() : '';
+                resolve(name);
+            }
+            dlg.addEventListener('close', onClose);
+            dlg.showModal();
+            input.focus();
+            input.select();
+        });
     }
 
     function pickerTypesFor(name) {
@@ -499,21 +544,60 @@
         input.click();
     }
 
-    function loadActiveIntoEditor() {
-        var st = workspace.getState();
-        var content = workspace.getFile(st.activeFile) || '';
+    function fileByteLength(text) {
+        try {
+            return new Blob([text || '']).size;
+        } catch (e) {
+            return String(text || '').length;
+        }
+    }
+
+    function setEditorLoading(on, name) {
+        var el = $('#editor-loading');
+        var label = $('#editor-loading-text');
+        if (!el) return;
+        el.hidden = !on;
+        if (label) {
+            label.textContent = on && name ? 'Loading ' + name + '…' : 'Loading…';
+        }
+    }
+
+    function fillEditor(content, name) {
         ignoreAceChange = true;
         if (editor) {
             editor.setValue(content, -1);
             editor.session.setMode(
-                isPythonFile(st.activeFile) ? 'ace/mode/python' : 'ace/mode/text'
+                isPythonFile(name) ? 'ace/mode/python' : 'ace/mode/text'
             );
             editor.clearSelection();
         }
         var ta = $('#source-fallback');
         if (ta) ta.value = content;
         ignoreAceChange = false;
+        editorLoadedFile = name;
         updateRunButtonVisibility();
+    }
+
+    function loadActiveIntoEditor() {
+        var st = workspace.getState();
+        var name = st.activeFile;
+        var content = workspace.getFile(name) || '';
+        var gen = ++editorLoadGen;
+        var huge = fileByteLength(content) > LARGE_FILE_BYTES;
+        if (!huge) {
+            setEditorLoading(false);
+            fillEditor(content, name);
+            return;
+        }
+        setEditorLoading(true, name);
+        announce('Loading ' + name);
+        setTimeout(function () {
+            if (gen !== editorLoadGen) return;
+            fillEditor(content, name);
+            if (gen !== editorLoadGen) return;
+            setEditorLoading(false);
+            announce('Loaded ' + name);
+        }, 50);
     }
 
     function renderFiles() {
@@ -1070,7 +1154,10 @@
                 });
         });
         $('#btn-reset').addEventListener('click', function () {
-            if (!window.confirm('Reset workspace? This clears localStorage for PythonShell.')) {
+            var resetMsg = isElectronApp()
+                ? 'Reset workspace? This clears files saved in this app.'
+                : 'Reset workspace? This clears localStorage for PythonShell.';
+            if (!window.confirm(resetMsg)) {
                 return;
             }
             if (!window.confirm('Are you sure? All files in this workspace will be replaced with the defaults.')) {
@@ -1086,35 +1173,27 @@
                 announce('Workspace reset');
             });
         });
+        var newFileDlg = $('#new-file-dialog');
+        var newFileCancel = newFileDlg ? newFileDlg.querySelector('[value="cancel"]') : null;
+        if (newFileDlg && newFileCancel) {
+            newFileCancel.addEventListener('click', function () {
+                newFileDlg.close('');
+            });
+        }
         $('#btn-new-file').addEventListener('click', function () {
-            var name = window.prompt('New file name', 'script.py');
-            if (!name) return;
-            flushEditorToWorkspace();
-            var res = workspace.createFile(name, '# ' + name + '\n');
-            if (!res.ok) {
-                window.alert(res.error);
-                return;
-            }
-            loadActiveIntoEditor();
-            renderFiles();
-            renderTabs();
-            announce('Created ' + res.name);
-        });
-        $('#btn-rename-file').addEventListener('click', function () {
-            var st = workspace.getState();
-            var prev = st.activeFile;
-            var name = window.prompt('Rename file', prev);
-            if (!name || name === prev) return;
-            flushEditorToWorkspace();
-            var res = workspace.renameFile(prev, name);
-            if (!res.ok) {
-                window.alert(res.error);
-                return;
-            }
-            loadActiveIntoEditor();
-            renderFiles();
-            renderTabs();
-            announce('Renamed ' + prev + ' to ' + name);
+            askNewFileName().then(function (name) {
+                if (!name) return;
+                flushEditorToWorkspace();
+                var res = workspace.createFile(name, '# ' + name + '\n');
+                if (!res.ok) {
+                    window.alert(res.error);
+                    return;
+                }
+                loadActiveIntoEditor();
+                renderFiles();
+                renderTabs();
+                announce('Created ' + res.name);
+            });
         });
         $('#btn-upload-file').addEventListener('click', function () {
             openUploadPicker();
@@ -1280,12 +1359,16 @@
     }
 
     function boot() {
+        applyElectronCopy();
         initA11yPreview();
 
         workspace = window.PythonShellWorkspace.create({
             storageKey: cfg.storageKey || 'pythonshell-workspace-v1',
             maxFiles: cfg.maxFiles || 40,
-            maxFileBytes: cfg.maxFileBytes || 200000,
+            maxFileBytes:
+                isElectronApp() && cfg.maxFileBytesDesktop
+                    ? cfg.maxFileBytesDesktop
+                    : cfg.maxFileBytes || 200000,
             onWarning: function (msg) {
                 appendShell(msg, 'line-err');
             }
@@ -1350,7 +1433,6 @@
         setShellInputLabel('Shell command');
 
         clearShell();
-        appendShell('PythonShell — work is saved only in this browser (localStorage).', 'line-out');
         appendShell("Type 'help' for commands, or press Run.", 'line-out');
 
         setBusy(true);

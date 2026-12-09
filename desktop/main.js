@@ -13,6 +13,9 @@ const ORIGIN = SCHEME + '://app';
 app.commandLine.appendSwitch('enable-features', 'WebAssemblyExperimentalJSPI');
 app.commandLine.appendSwitch('enable-experimental-webassembly-features');
 app.commandLine.appendSwitch('js-flags', '--experimental-wasm-jspi');
+// Desktop workspace is still localStorage, but Chromium's ~10MB quota is too
+// tight for a PY4E mbox.txt. Unlimited storage is desktop-only.
+app.commandLine.appendSwitch('unlimited-storage');
 
 // npm start runs Electron.app, so the macOS dock still says "Electron".
 // Packaged builds use productName "PythonShell". setName fixes the menu now.
@@ -125,13 +128,25 @@ function registerProtocol() {
     });
 }
 
+function parseWindowSize() {
+    const raw = app.commandLine.getSwitchValue('window-size');
+    if (!raw) return null;
+    const parts = String(raw).split(/[x,]/i);
+    if (parts.length !== 2) return null;
+    const width = parseInt(parts[0], 10);
+    const height = parseInt(parts[1], 10);
+    if (!width || !height) return null;
+    return { width: width, height: height };
+}
+
 function createWindow() {
+    const shot = parseWindowSize();
     const iconPath = path.join(__dirname, 'icons', 'icon.png');
     const win = new BrowserWindow({
-        width: 1280,
-        height: 860,
-        minWidth: 800,
-        minHeight: 560,
+        width: shot ? shot.width : 1280,
+        height: shot ? shot.height : 860,
+        minWidth: shot ? shot.width : 800,
+        minHeight: shot ? shot.height : 560,
         title: 'PythonShell',
         backgroundColor: '#eef2f5',
         icon: fs.existsSync(iconPath) ? iconPath : undefined,

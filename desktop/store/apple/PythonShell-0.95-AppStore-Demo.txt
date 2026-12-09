@@ -1,0 +1,38 @@
+# PythonShell — App Store Review Demo 0.9.5
+
+**Introduction**
+- Hello, and welcome to a quick demonstration of PythonShell.
+- A simple, standalone text editor and Python programming environment.
+- No network access, no login, no accounts, no in-app purchases.
+- Everything runs locally on your computer.
+
+**Run a Python program**
+- The Python runtime is included in the application using Pyodide and WebAssembly.
+- Select a sample program.
+- Press Run — show the output.
+- Make a small change and run it again.
+
+**Import and export**
+- Download a Python file to your computer.
+- Upload a Python file from your computer.
+- Demonstrate replacing an existing file.
+
+**Local storage**
+- The application comes with a few built-in sample programs.
+- Files can be created, edited, and deleted.
+- All application data is stored locally.
+
+**Conclusion**
+- Completely self-contained.
+- No external services or network dependencies.
+- Just a simple environment for learning and experimenting with Python.
+- Thank you for reviewing PythonShell.
+
+**Closing and reopening the application**
+- Close the main window using the red close button.
+- The application saves its state and completely exits.
+- Relaunch PythonShell.
+- Show that the previous work has been preserved.
+
+
+

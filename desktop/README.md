@@ -22,6 +22,24 @@ The window loads the files in the parent directory (`../index.html`, `../static/
 
 Electron keeps its own profile, so the desktop workspace is separate from Chrome/Firefox `localStorage`.
 
+## Store screenshots
+
+Mac App Store wants 16:10 images: **1280×800**, **1440×900**, **2560×1600**, or **2880×1800** (JPEG or PNG, no transparency). The playground looks better a bit smaller than 1440×900, then scale the capture up.
+
+From `desktop/`, size the window in **points** (this also relaxes the usual 800×560 minimum):
+
+```bash
+npx electron . --window-size=1080,675
+```
+
+`1080,675` and `1080x675` both work. The Dock still says **Electron**. Capture with ⌘⇧4, then spacebar, then click the window. On a Retina display the PNG may be 2× (2160×1350). Scale to an accepted size (`sips -z` is height, then width):
+
+```bash
+sips -z 900 1440 your-capture.png --out store/apple/screenshot-1440x900.png
+```
+
+The packaged `/Applications/PythonShell.app` only honors `--window-size` after you rebuild it.
+
 ## Build installers
 
 From `desktop/`:
