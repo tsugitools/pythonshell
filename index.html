@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/pythonshell.css?v=1">
+  <link rel="stylesheet" href="static/css/pythonshell.css?v=2">
 </head>
 <body>
   <div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -25,12 +25,30 @@
         <div class="storage-note">Experiment freely. Work is saved only in this browser (localStorage).</div>
       </div>
       <div class="toolbar">
-        <button type="button" class="primary" id="btn-run">Run</button>
-        <button type="button" id="btn-restart">Restart runtime</button>
-        <button type="button" class="danger" id="btn-reset">Reset workspace</button>
-        <button type="button" id="btn-about">About</button>
-        <button type="button" id="btn-install" hidden>Install app</button>
         <span id="runtime-status" class="status">Starting…</span>
+        <button type="button" class="primary" id="btn-run">Run</button>
+        <button type="button" id="btn-install" hidden>Install app</button>
+      </div>
+      <div class="overflow-menu">
+        <button
+          type="button"
+          id="btn-overflow"
+          aria-label="More actions"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="overflow-menu"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" fill="currentColor"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+            <circle cx="12" cy="19" r="2" fill="currentColor"/>
+          </svg>
+        </button>
+        <div id="overflow-menu" class="overflow-menu-panel" role="menu" hidden>
+          <button type="button" role="menuitem" id="btn-about">About</button>
+          <button type="button" role="menuitem" id="btn-restart">Restart runtime</button>
+          <button type="button" role="menuitem" class="danger" id="btn-reset">Reset workspace</button>
+        </div>
       </div>
     </header>
 
@@ -149,6 +167,6 @@
   <script src="static/js/runtime.js"></script>
   <script src="static/js/workspace.js"></script>
   <script src="static/js/shell.js?v=2"></script>
-  <script src="static/js/pythonshell.js?v=5"></script>
+  <script src="static/js/pythonshell.js?v=6"></script>
 </body>
 </html>

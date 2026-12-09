@@ -154,7 +154,6 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.75rem 1rem;
     padding: 0.65rem 1rem;
     background: var(--panel);
@@ -166,6 +165,7 @@ body {
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
+    flex: 1 1 12rem;
 }
 
 /* Kill UA heading chrome; visual look comes only from these classes. */
@@ -201,6 +201,57 @@ h2.panel-title {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+}
+
+.overflow-menu {
+    position: relative;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+#btn-overflow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+#btn-overflow .icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    display: block;
+}
+
+#btn-overflow[aria-expanded="true"] {
+    border-color: var(--accent);
+}
+
+.overflow-menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 50;
+    min-width: 13rem;
+    padding: 0.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(20, 32, 51, 0.2);
+}
+
+.overflow-menu-panel button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+}
+
+.overflow-menu-panel button:hover:not(:disabled) {
+    background: var(--code-bg);
+    border-color: transparent;
 }
 
 .status {
