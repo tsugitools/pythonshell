@@ -1,0 +1,68 @@
+1
+00:00:00,000 --> 00:00:12,000
+ Hello, and welcome to a screen recording of a simple demonstration for my submission of the 0.9 version of Python Shell into the Apple App Store.
+
+2
+00:00:12,000 --> 00:00:19,000
+ So just a quick summary. This is a self-contained integrated development environment for Python.
+
+3
+00:00:19,000 --> 00:00:26,000
+ It uses local storage. It's not really editing files on disk. It's all kind of in this application with automatic saving.
+
+4
+00:00:26,000 --> 00:00:34,000
+ And it has a Python interpreter built in, and it has an accessible text editor built in, and basically a file manager as well.
+
+5
+00:00:34,000 --> 00:00:42,000
+ And so we can switch between the files. We'll go to hello.py and run it. And this actually is real Python, and it ran.
+
+6
+00:00:42,000 --> 00:00:46,000
+ I could also say down here, I could say python hello.py.
+
+7
+00:00:46,000 --> 00:01:00,000
+ Part of it is for students, younger and younger students, who cannot install Python or their own text editor. I want to have one application that allows them to do simple assignments in their courses.
+
+8
+00:01:00,000 --> 00:01:10,000
+ Now, this does not, when I create a file here, it doesn't create a file on disk. You kind of have to pull the files in with an import model.
+
+9
+00:01:10,000 --> 00:01:16,000
+ So I can pull in howdy.py and then I've got a new file here, and that's howdy, and I can run it.
+
+10
+00:01:16,000 --> 00:01:27,000
+ And if I change it, I don't know, and run it, it changes. But the file on disk hasn't changed until I, in effect, save it, right?
+
+11
+00:01:27,000 --> 00:01:35,000
+ So I'm going to export it, and I'm going to export it back into this disk and replace it. And so that's what happens here when I replace it.
+
+12
+00:01:35,000 --> 00:01:43,000
+ So it has implicit saves internally, but then explicit sort of pull the file in and take a file back out.
+
+13
+00:01:43,000 --> 00:01:55,000
+ If the application is closed and restarted, all of this storage is not lost. So it saves it implicitly and saves across starting.
+
+14
+00:01:55,000 --> 00:02:10,000
+ So in conclusion, this is completely self-contained. There's no external services or dependencies. It's really for my students of all ages to have the simplest possible way to edit and run Python applications and read and write files.
+
+15
+00:02:10,000 --> 00:02:29,000
+ And so the thing that was the comment on the 0.94 version was that when you close the application with the red button, the top operating system context menu didn't go away. And so in addition, I did a lot of usability and cleaned up a bunch of things, and I think it looks a lot better.
+
+16
+00:02:29,000 --> 00:02:43,000
+ That's why it took a little while. But the one thing you complained about that I fixed is when you close it, it closes the top menu. And if I open it back up, it opens back up.
+
+17
+00:02:43,000 --> 00:03:00,000
+ But you see that all the data is properly stored and nothing is lost. So thank you so much. I appreciate you taking the time to watch this video.
+
