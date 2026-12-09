@@ -342,6 +342,15 @@
         workspace.flushPersist();
     }
 
+    function persistOnLeave() {
+        try {
+            if (workspace) flushEditorToWorkspace();
+            persistShellHistory();
+        } catch (e) {
+            /* closing */
+        }
+    }
+
     function isElectronApp() {
         // Desktop wrapper only: it already shows a native Save dialog for <a download>.
         // Do not key off the Electron user-agent — Chromium embeds (and this
@@ -982,6 +991,46 @@
         });
     }
 
+    function bindOverflowMenu() {
+        var btn = $('#btn-overflow');
+        var menu = $('#overflow-menu');
+        if (!btn || !menu) return;
+
+        function isOpen() {
+            return !menu.hidden;
+        }
+
+        function setOpen(open) {
+            menu.hidden = !open;
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        btn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            setOpen(!isOpen());
+        });
+        menu.addEventListener(
+            'click',
+            function (ev) {
+                if (ev.target && ev.target.closest('[role="menuitem"]')) {
+                    setOpen(false);
+                }
+            },
+            true
+        );
+        document.addEventListener('click', function (ev) {
+            if (!isOpen()) return;
+            if (menu.contains(ev.target) || btn.contains(ev.target)) return;
+            setOpen(false);
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && isOpen()) {
+                setOpen(false);
+                btn.focus();
+            }
+        });
+    }
+
     function bindButtons() {
         var aboutBtn = $('#btn-about');
         if (aboutBtn) {
@@ -1001,6 +1050,7 @@
             }
         }
         bindPwaInstall();
+        bindOverflowMenu();
         $('#btn-run').addEventListener('click', onRunClick);
         $('#btn-restart').addEventListener('click', function () {
             exitInputMode();
@@ -1328,6 +1378,8 @@
         window.addEventListener('resize', function () {
             if (editor) editor.resize();
         });
+        window.addEventListener('pagehide', persistOnLeave);
+        window.addEventListener('beforeunload', persistOnLeave);
     }
 
     if (document.readyState === 'loading') {

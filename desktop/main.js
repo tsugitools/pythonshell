@@ -243,16 +243,10 @@ app.whenReady().then(function () {
     createMenu();
 
     createWindow();
-
-    app.on('activate', function () {
-        if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-        }
-    });
 });
 
 app.on('window-all-closed', function () {
-    if (process.platform !== 'darwin') {
-        app.quit();
-    }
+    // Single-window app: closing the playground window saves via renderer
+    // localStorage flush, then quits on every platform (including macOS).
+    app.quit();
 });
