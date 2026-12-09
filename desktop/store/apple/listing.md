@@ -6,10 +6,10 @@ The **0.9.3** listing you already submitted said the first launch downloads Pyod
 
 ### Where to fix it in App Store Connect
 
-Open the PythonShell Mac app → the **in-flight / 1.0** version (or create a new version for 0.9.4). Paste from this file. Fields that likely still have the old network/CDN wording:
+Open the PythonShell Mac app → the **in-flight / 1.0** version (or create a new version for 0.9.5). Paste from this file. Fields that likely still have the old network/CDN wording:
 
 1. **Distribution → macOS version → Description** — replace with the Description below. Delete any sentence about first launch needing the internet or downloading a runtime.
-2. **What’s New** — use the 0.9.4 text below (runtime included in the app).
+2. **What’s New** — use the 0.9.5 text below.
 3. **App Review Information → Notes** (sidebar **App Review**, or the Notes box on the version page) — replace with the review notes below. If you already answered Guideline 2.1 in **Resolution Center** with jsDelivr / “allow the first launch to use the network,” send a short follow-up: the new build bundles Pyodide; testers do not need the network to press Run.
 4. **App Privacy** (left sidebar) — keep **Data Not Collected**. If a privacy answer or free-text note mentioned downloading Pyodide from a CDN, edit it. Optional network: Help can open www.py4e.com; that is not tracking.
 5. **Privacy Policy URL** — still `https://shell.py4e.com/privacy.html`. Deploy the repo `privacy.html` so the live page says the desktop app includes the runtime (the website still uses the CDN).
@@ -66,7 +66,7 @@ python,learn python,coding,education,beginner,editor,shell,py4e,playground
 
 ## What’s New
 
-Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu. Ready sits next to Run.
+Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu, and Ready sits next to Run. New file asks for a name inside the app. Import and Export use tray icons. Select a file in the list to edit it. The shell no longer mentions where work is stored.
 
 ## URLs (required)
 
@@ -170,7 +170,7 @@ You need a signed `.pkg` from electron-builder’s `mas` target. From `desktop/`
 npm run dist:mas
 ```
 
-That writes a universal `.pkg` under `desktop/dist/` (name like `PythonShell-0.9.4-mas-universal.pkg`). Then use one of:
+That writes a universal `.pkg` under `desktop/dist/` (name like `PythonShell-0.9.5-mas-universal.pkg`). Then use one of:
 
 1. **Transporter** (Mac App Store) — sign in as the Apple Developer account, drag the `.pkg`, Deliver.
 2. **Xcode** → Window → Organizer → Distribute App.

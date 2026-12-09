@@ -38,10 +38,35 @@ osascript -e 'tell application "System Events" to set size of window 1 of proces
 
 What the picture should show: `hello.py` open, press Run, and the shell prints `hello py4e`.
 
-Capture with ⌘⇧4, then spacebar, then click the PythonShell window. On a Retina display the PNG may be 2× (2160×1350). Scale to an accepted size (`sips -z` is height, then width) and keep the version in the file name. Leave older screenshots in the folder.
+Capture the window without its shadow. ⌘⇧4 then spacebar includes the shadow, which turned a 1080×675 window into 1148×743 and broke the 16:10 shape. This command waits for a click on the PythonShell window and leaves the shadow out:
 
 ```bash
-sips -z 900 1440 your-capture.png --out store/apple/screenshot_01-<version>.png
+screencapture -o -w store/apple/screenshot_01-<version>.png
+```
+
+On a Retina display that PNG may be 2× (2160×1350). Scale to an accepted size (`sips -z` is height, then width). Leave older screenshots in the folder.
+
+```bash
+sips -z 900 1440 store/apple/screenshot_01-<version>.png
+```
+
+The capture keeps the window’s rounded corners as transparent pixels. App Store Connect rejects transparency. Fill those corners with white:
+
+```bash
+python3 -c '
+from PIL import Image
+path = "store/apple/screenshot_01-<version>.png"
+im = Image.open(path).convert("RGBA")
+bg = Image.new("RGB", im.size, (255, 255, 255))
+bg.paste(im, mask=im.split()[-1])
+bg.save(path, "PNG")
+'
+```
+
+Run this before committing the screenshot. It exits with an error if the corners are still transparent:
+
+```bash
+sips -g hasAlpha store/apple/screenshot_01-<version>.png | grep -q 'hasAlpha: no' || { echo 'screenshot still has transparent corners'; exit 1; }
 ```
 
 ## Build installers
@@ -134,7 +159,7 @@ cd desktop
 npm run dist:mas
 ```
 
-The signing line must show a profile path, not `provisioningProfile=none`. The Transporter upload is `desktop/dist/mas-universal/PythonShell-0.9.4-mac-universal.pkg` (not the `.app`, not the GitHub `.dmg`). Open **Transporter** from the Mac App Store, sign in as the same Apple ID that owns the App Store Connect app, drag that `.pkg`, Deliver.
+The signing line must show a profile path, not `provisioningProfile=none`. The Transporter upload is `desktop/dist/mas-universal/PythonShell-0.9.5-mac-universal.pkg` (not the `.app`, not the GitHub `.dmg`). Open **Transporter** from the Mac App Store, sign in as the same Apple ID that owns the App Store Connect app, drag that `.pkg`, Deliver.
 
 For CI `.p12` exports: in **Keychain Access**, select the Mac App Distribution identity → Export → `.p12`. Set a password. Repeat for the Installer identity.
 
@@ -165,7 +190,7 @@ Do not commit `.p12` or `.provisionprofile` files.
 Windows SmartScreen may warn on the unsigned `.exe`. The tagged Windows build also includes an unsigned `.msix` (same package as AppX). Sideload it in Developer Mode:
 
 ```powershell
-Add-AppxPackage .\PythonShell-0.9.4-win-x64.msix
+Add-AppxPackage .\PythonShell-0.9.5-win-x64.msix
 ```
 
 Without a signing certificate, MSIX will not install on a stock Windows machine the way the NSIS `.exe` does. The Store would re-sign it if this app is ever submitted there.

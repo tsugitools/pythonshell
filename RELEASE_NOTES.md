@@ -4,6 +4,12 @@ Short copy for app-store “What’s new” fields. Newest first.
 
 ## Unreleased
 
+## v0.9.5
+
+0.9.4 was never uploaded. Paste this. It covers everything since 0.9.3.
+
+Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in a ⋮ menu, and Ready sits next to Run. New file asks for a name inside the app. Import and Export use tray icons. Select a file in the list to edit it. The shell no longer mentions where work is stored.
+
 ## v0.9.4
 
 Python 3.12 (Pyodide) is included in the Mac and Windows apps, so Run works without a network connection. The website still loads Pyodide from the CDN on first visit.
