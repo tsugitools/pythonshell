@@ -342,6 +342,15 @@
         workspace.flushPersist();
     }
 
+    function persistOnLeave() {
+        try {
+            if (workspace) flushEditorToWorkspace();
+            persistShellHistory();
+        } catch (e) {
+            /* closing */
+        }
+    }
+
     function isElectronApp() {
         // Desktop wrapper only: it already shows a native Save dialog for <a download>.
         // Do not key off the Electron user-agent — Chromium embeds (and this
@@ -1328,6 +1337,8 @@
         window.addEventListener('resize', function () {
             if (editor) editor.resize();
         });
+        window.addEventListener('pagehide', persistOnLeave);
+        window.addEventListener('beforeunload', persistOnLeave);
     }
 
     if (document.readyState === 'loading') {
