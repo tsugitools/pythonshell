@@ -9,7 +9,7 @@ Every screenshot and demo file name includes the app version. Keep the older ver
 Before creating a tag, or when asked to snap a tag or cut a release, stop. Do not run `git tag` yet. Remind the user to refresh the captures from the build that is about to be tagged:
 
 - `desktop/store/apple/screenshot_01-<version>.png` — Mac App Store. 1280×800, 1440×900, 2560×1600, or 2880×1800.
-- `desktop/store/microsoft/screenshot_01-<version>.png` — Microsoft Store. The copy on disk is `screenshot_01-0.9.3.png`.
+- `desktop/store/microsoft/screenshot_01-<version>.png` — Microsoft Store, only when that store is part of the release. 0.9.5 does not update Microsoft. The copy on disk stays `screenshot_01-0.9.3.png`.
 - `desktop/store/apple/PythonShell-<version>-AppStore-Demo.mov` — re-record the demo. The spoken script is `PythonShell-<version>-AppStore-Demo.txt`.
 - If the recording is published again, update the YouTube URL in the App Review notes in `desktop/store/apple/listing.md`.
 
