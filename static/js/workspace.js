@@ -1,6 +1,11 @@
 /**
  * PythonShell workspace model + localStorage persistence.
  *
+ * Each file is its own key: pythonshell_file_hello.py. The file list is those keys.
+ * The editor strip is written to sessionStorage and localStorage on every
+ * change. This tab reads sessionStorage. A new tab, with an empty session,
+ * reads localStorage, which holds whichever strip was saved last.
+ *
  * Exposed as window.PythonShellWorkspace.
  */
 (function (global) {
@@ -8,6 +13,9 @@
 
     var SCHEMA = 'pythonshell-workspace';
     var VERSION = 1;
+    var FILE_PREFIX = 'pythonshell_file_';
+    var OPEN_TABS_KEY = 'pythonshell_open_tabs';
+    var BARE_OPEN_TABS_KEY = 'open_tabs';
     var DEFAULT_HELLO = 'print("hello py4e")\n';
     var DEFAULT_MAIN =
         "# Welcome to PythonShell — edit, Run, or type: python main.py\n" +
@@ -49,17 +57,16 @@
 
     function createWorkspace(options) {
         options = options || {};
-        var storageKey = options.storageKey || 'pythonshell-workspace-v1';
+        var legacyKey = options.storageKey || 'pythonshell-workspace-v1';
         var maxFiles = typeof options.maxFiles === 'number' ? options.maxFiles : 40;
         var maxFileBytes =
             typeof options.maxFileBytes === 'number' ? options.maxFileBytes : 200000;
         var seedFiles = Array.isArray(options.seedFiles) ? options.seedFiles : DEFAULT_SEED_FILES;
         var onChange = typeof options.onChange === 'function' ? options.onChange : function () {};
+        var onExternal = typeof options.onExternal === 'function' ? options.onExternal : function () {};
         var onWarning = typeof options.onWarning === 'function' ? options.onWarning : function () {};
 
         var state = emptyDefaultWorkspace();
-        var saveTimer = null;
-        var SAVE_DEBOUNCE_MS = 400;
 
         function fetchSeedFiles() {
             if (!seedFiles.length) return Promise.resolve([]);
@@ -118,95 +125,311 @@
             }
         }
 
-        function persistNow() {
-            state.updatedAt = new Date().toISOString();
+        function storageKeys() {
+            var keys = [];
             try {
-                localStorage.setItem(storageKey, JSON.stringify(state));
-            } catch (e) {
-                onWarning('Could not save workspace to localStorage (quota or private mode).');
-            }
+                for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+            } catch (e) { /* ignore */ }
+            return keys;
         }
 
-        function schedulePersist() {
-            if (saveTimer) clearTimeout(saveTimer);
-            saveTimer = setTimeout(function () {
-                saveTimer = null;
-                persistNow();
-            }, SAVE_DEBOUNCE_MS);
+        function fileStorageKey(name) {
+            return FILE_PREFIX + name;
         }
 
-        function normalizeLoaded(raw) {
-            if (!raw || typeof raw !== 'object') return null;
-            if (raw.schema !== SCHEMA) return null;
-            if (!raw.files || typeof raw.files !== 'object') return null;
+        function nameFromFileKey(key) {
+            if (!key || key.indexOf(FILE_PREFIX) !== 0) return null;
+            var name = key.slice(FILE_PREFIX.length);
+            return isSafeFilename(name) ? name : null;
+        }
+
+        function readFileMap() {
             var files = {};
-            var names = Object.keys(raw.files);
-            if (!names.length) return null;
-            for (var i = 0; i < names.length; i++) {
-                var n = names[i];
-                if (!isSafeFilename(n)) continue;
-                var content = raw.files[n] == null ? '' : String(raw.files[n]);
-                if (byteLength(content) > maxFileBytes) {
-                    onWarning('Skipped oversized file: ' + n);
+            var keys = storageKeys();
+            for (var i = 0; i < keys.length; i++) {
+                var name = nameFromFileKey(keys[i]);
+                if (!name) continue;
+                var content;
+                try {
+                    content = localStorage.getItem(keys[i]);
+                } catch (e) {
                     continue;
                 }
-                files[n] = content;
+                if (content == null) continue;
+                if (byteLength(content) > maxFileBytes) {
+                    onWarning('Skipped oversized file: ' + name);
+                    continue;
+                }
+                files[name] = String(content);
                 if (Object.keys(files).length >= maxFiles) break;
             }
-            if (!Object.keys(files).length) return null;
+            return files;
+        }
 
-            var active = isSafeFilename(raw.activeFile) && files[raw.activeFile]
-                ? raw.activeFile
-                : Object.keys(files).sort()[0];
-            var tabs = Array.isArray(raw.openTabs) ? raw.openTabs : [active];
+        function hasFileKeys() {
+            var keys = storageKeys();
+            for (var i = 0; i < keys.length; i++) {
+                if (nameFromFileKey(keys[i])) return true;
+            }
+            return false;
+        }
+
+        function writeFileKey(name, content) {
+            try {
+                localStorage.setItem(fileStorageKey(name), content == null ? '' : String(content));
+                return true;
+            } catch (e) {
+                onWarning('Could not save ' + name + ' to localStorage (quota or private mode).');
+                return false;
+            }
+        }
+
+        function removeFileKey(name) {
+            try {
+                localStorage.removeItem(fileStorageKey(name));
+            } catch (e) { /* ignore */ }
+        }
+
+        function removeFileKeysExcept(keep) {
+            var keys = storageKeys();
+            for (var i = 0; i < keys.length; i++) {
+                var name = nameFromFileKey(keys[i]);
+                if (!name || (keep && keep[name] != null)) continue;
+                try { localStorage.removeItem(keys[i]); } catch (e) { /* ignore */ }
+            }
+        }
+
+        function removeLegacyBlob() {
+            try { localStorage.removeItem(legacyKey); } catch (e) { /* ignore */ }
+        }
+
+        function tabStore(which) {
+            try {
+                if (which === 'session') {
+                    if (typeof sessionStorage === 'undefined') return null;
+                    return sessionStorage;
+                }
+                return localStorage;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function openTabsPayload() {
             var openTabs = [];
-            for (var t = 0; t < tabs.length; t++) {
-                if (files[tabs[t]] != null && openTabs.indexOf(tabs[t]) < 0) {
-                    openTabs.push(tabs[t]);
+            for (var i = 0; i < state.openTabs.length; i++) {
+                if (state.files[state.openTabs[i]] != null && openTabs.indexOf(state.openTabs[i]) < 0) {
+                    openTabs.push(state.openTabs[i]);
                 }
             }
-            if (openTabs.indexOf(active) < 0) openTabs.unshift(active);
+            var active = state.files[state.activeFile] != null ? state.activeFile : (openTabs[0] || '');
+            return JSON.stringify({
+                activeFile: active,
+                openTabs: openTabs
+            });
+        }
 
-            return {
+        function writeTabsTo(store, warn) {
+            if (!store) return;
+            try {
+                store.setItem(OPEN_TABS_KEY, openTabsPayload());
+            } catch (e) {
+                if (warn) onWarning('Could not save open tabs (quota or private mode).');
+            }
+        }
+
+        function looksLikeOurTabs(raw) {
+            try {
+                var parsed = JSON.parse(raw);
+                return !!(parsed && typeof parsed.activeFile === 'string' && Array.isArray(parsed.openTabs));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function retireBareOpenTabsKey(store) {
+            if (!store) return;
+            var raw;
+            try {
+                raw = store.getItem(BARE_OPEN_TABS_KEY);
+            } catch (e) {
+                return;
+            }
+            if (!raw || !looksLikeOurTabs(raw)) return;
+            try {
+                if (!store.getItem(OPEN_TABS_KEY)) store.setItem(OPEN_TABS_KEY, raw);
+                store.removeItem(BARE_OPEN_TABS_KEY);
+            } catch (e2) { /* ignore */ }
+        }
+
+        function writeOpenTabs() {
+            var warned = false;
+            var stores = [tabStore('session'), tabStore('local')];
+            for (var s = 0; s < stores.length; s++) {
+                if (!stores[s]) continue;
+                writeTabsTo(stores[s], !warned);
+                retireBareOpenTabsKey(stores[s]);
+                warned = true;
+            }
+        }
+
+        function rememberSessionTabs() {
+            writeTabsTo(tabStore('session'), false);
+        }
+
+        function readOpenTabsFrom(store, files) {
+            if (!store) return null;
+            var raw;
+            try {
+                raw = store.getItem(OPEN_TABS_KEY);
+            } catch (e) {
+                return null;
+            }
+            if (!raw) return null;
+            try {
+                var parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.openTabs)) return null;
+                var openTabs = [];
+                for (var i = 0; i < parsed.openTabs.length; i++) {
+                    var name = parsed.openTabs[i];
+                    if (files[name] != null && openTabs.indexOf(name) < 0) openTabs.push(name);
+                }
+                var active = files[parsed.activeFile] != null ? parsed.activeFile : null;
+                if (!openTabs.length && active) openTabs.push(active);
+                if (!openTabs.length) return null;
+                if (!active || openTabs.indexOf(active) < 0) active = openTabs[0];
+                return { activeFile: active, openTabs: openTabs };
+            } catch (e2) {
+                return null;
+            }
+        }
+
+        function readOpenTabs(files) {
+            return readOpenTabsFrom(tabStore('session'), files) || readOpenTabsFrom(tabStore('local'), files);
+        }
+
+        function fallbackTabs(files) {
+            var names = Object.keys(files).sort();
+            var openTabs = [];
+            if (files['hello.py'] != null) openTabs.push('hello.py');
+            if (files['main.py'] != null) openTabs.push('main.py');
+            if (!openTabs.length && names.length) openTabs.push(names[0]);
+            var active = files['hello.py'] != null ? 'hello.py' : openTabs[0];
+            return { activeFile: active, openTabs: openTabs };
+        }
+
+        function adoptFiles(files, tabs) {
+            if (!tabs) tabs = fallbackTabs(files);
+            var openTabs = [];
+            var requested = tabs.openTabs || [];
+            for (var i = 0; i < requested.length; i++) {
+                var name = requested[i];
+                if (files[name] != null && openTabs.indexOf(name) < 0) openTabs.push(name);
+            }
+            var active = files[tabs.activeFile] != null ? tabs.activeFile : null;
+            if (!openTabs.length) {
+                var fallback = fallbackTabs(files);
+                openTabs = fallback.openTabs;
+                active = fallback.activeFile;
+            }
+            if (!active || openTabs.indexOf(active) < 0) active = openTabs[0] || '';
+            state = {
                 schema: SCHEMA,
                 version: VERSION,
                 files: files,
                 activeFile: active,
                 openTabs: openTabs,
-                cwd: raw.cwd === '.' || raw.cwd === '' || raw.cwd == null ? '.' : '.',
-                stdin: raw.stdin == null ? '' : String(raw.stdin),
-                updatedAt: raw.updatedAt || new Date().toISOString()
+                cwd: '.',
+                stdin: state.stdin || '',
+                updatedAt: new Date().toISOString()
             };
+        }
+
+        function writeAllFiles(files) {
+            var names = Object.keys(files);
+            for (var i = 0; i < names.length; i++) {
+                writeFileKey(names[i], files[names[i]]);
+            }
+        }
+
+        function migrateLegacyBlob() {
+            var raw;
+            try {
+                raw = localStorage.getItem(legacyKey);
+            } catch (e) {
+                return;
+            }
+            if (!raw) return;
+            if (!hasFileKeys()) {
+                try {
+                    var parsed = JSON.parse(raw);
+                    if (parsed && parsed.files && typeof parsed.files === 'object') {
+                        var names = Object.keys(parsed.files);
+                        var files = {};
+                        for (var i = 0; i < names.length; i++) {
+                            if (!isSafeFilename(names[i])) continue;
+                            var text = parsed.files[names[i]] == null ? '' : String(parsed.files[names[i]]);
+                            if (byteLength(text) > maxFileBytes) continue;
+                            files[names[i]] = text;
+                            if (Object.keys(files).length >= maxFiles) break;
+                        }
+                        writeAllFiles(files);
+                        if (!localStorage.getItem(OPEN_TABS_KEY) && parsed.openTabs) {
+                            localStorage.setItem(OPEN_TABS_KEY, JSON.stringify({
+                                activeFile: parsed.activeFile,
+                                openTabs: parsed.openTabs
+                            }));
+                        }
+                    }
+                } catch (e2) { /* drop the unreadable blob */ }
+            }
+            removeLegacyBlob();
+        }
+
+        function repairOpenTabs() {
+            state.openTabs = state.openTabs.filter(function (name) {
+                return state.files[name] != null;
+            });
+            if (state.files[state.activeFile] == null) {
+                state.activeFile = state.openTabs[0] || Object.keys(state.files).sort()[0] || '';
+            }
+            if (state.activeFile && state.openTabs.indexOf(state.activeFile) < 0) {
+                state.openTabs.unshift(state.activeFile);
+            }
+        }
+
+        function installWorkspace(ws) {
+            adoptFiles(ws.files, { activeFile: ws.activeFile, openTabs: ws.openTabs });
+            writeAllFiles(state.files);
+            removeFileKeysExcept(state.files);
+            removeLegacyBlob();
+            writeOpenTabs();
+            notify();
+            return state;
         }
 
         function applyDefaultWorkspace() {
             return buildDefaultWorkspace()
                 .then(function (ws) {
-                    state = ws;
-                    persistNow();
-                    notify();
-                    return state;
+                    return installWorkspace(ws);
                 })
                 .catch(function (err) {
                     onWarning((err && err.message) || 'Could not load seed files; using main.py only.');
-                    state = emptyDefaultWorkspace();
-                    persistNow();
-                    notify();
-                    return state;
+                    return installWorkspace(emptyDefaultWorkspace());
                 });
         }
 
         function load() {
             try {
-                var raw = localStorage.getItem(storageKey);
-                if (raw) {
-                    var parsed = normalizeLoaded(JSON.parse(raw));
-                    if (parsed) {
-                        state = parsed;
-                        notify();
-                        return Promise.resolve(state);
-                    }
-                    onWarning('Stored workspace was invalid; restored defaults.');
+                migrateLegacyBlob();
+                retireBareOpenTabsKey(tabStore('session'));
+                retireBareOpenTabsKey(tabStore('local'));
+                var files = readFileMap();
+                if (Object.keys(files).length) {
+                    adoptFiles(files, readOpenTabs(files) || fallbackTabs(files));
+                    rememberSessionTabs();
+                    notify();
+                    return Promise.resolve(state);
                 }
             } catch (e) {
                 onWarning('Could not read localStorage; restored defaults.');
@@ -244,8 +467,9 @@
                     error: 'File exceeds size limit (' + maxFileBytes + ' bytes): ' + name
                 };
             }
+            if (state.files[name] === content) return { ok: true };
             state.files[name] = content;
-            schedulePersist();
+            writeFileKey(name, content);
             notify();
             return { ok: true };
         }
@@ -268,7 +492,8 @@
             state.files[name] = content;
             if (state.openTabs.indexOf(name) < 0) state.openTabs.push(name);
             state.activeFile = name;
-            schedulePersist();
+            writeFileKey(name, content);
+            writeOpenTabs();
             notify();
             return { ok: true, name: name };
         }
@@ -291,14 +516,17 @@
             if (!existed && Object.keys(state.files).length >= maxFiles) {
                 return { ok: false, error: 'Too many files (max ' + maxFiles + ')' };
             }
+            var tabsBefore = state.openTabs.slice();
+            var activeBefore = state.activeFile;
             state.files[name] = content;
             if (options.activate !== false) {
                 if (state.openTabs.indexOf(name) < 0) state.openTabs.push(name);
                 state.activeFile = name;
-            } else if (state.openTabs.indexOf(name) < 0) {
-                /* leave inactive unless already open */
             }
-            schedulePersist();
+            writeFileKey(name, content);
+            if (activeBefore !== state.activeFile || tabsBefore.length !== state.openTabs.length) {
+                writeOpenTabs();
+            }
             notify();
             return { ok: true, name: name, overwritten: existed };
         }
@@ -320,7 +548,8 @@
                     state.openTabs.push(state.activeFile);
                 }
             }
-            schedulePersist();
+            removeFileKey(name);
+            writeOpenTabs();
             notify();
             return { ok: true };
         }
@@ -343,7 +572,9 @@
                 return t === oldName ? newName : t;
             });
             if (state.activeFile === oldName) state.activeFile = newName;
-            schedulePersist();
+            writeFileKey(newName, state.files[newName]);
+            removeFileKey(oldName);
+            writeOpenTabs();
             notify();
             return { ok: true, name: newName };
         }
@@ -354,7 +585,7 @@
             }
             state.activeFile = name;
             if (state.openTabs.indexOf(name) < 0) state.openTabs.push(name);
-            schedulePersist();
+            writeOpenTabs();
             notify();
             return { ok: true };
         }
@@ -369,14 +600,13 @@
             if (state.activeFile === name) {
                 state.activeFile = state.openTabs[Math.max(0, idx - 1)];
             }
-            schedulePersist();
+            writeOpenTabs();
             notify();
             return { ok: true };
         }
 
         function setStdin(text) {
             state.stdin = text == null ? '' : String(text);
-            schedulePersist();
             notify();
         }
 
@@ -416,27 +646,75 @@
                         continue;
                     }
                     state.files[name] = content;
+                    writeFileKey(name, content);
                     merged.push(name);
                 } else if (state.files[name] !== content) {
-                    // Do not overwrite an open editor buffer that differs unless it was written by Python.
-                    // Auto-merge changed files from the run (DESIGN: auto-merge non-reserved).
                     state.files[name] = content;
+                    writeFileKey(name, content);
                     merged.push(name);
                 }
             }
-            if (merged.length) {
-                schedulePersist();
-                notify();
-            }
+            if (merged.length) notify();
             return merged;
         }
 
-        function flushPersist() {
-            if (saveTimer) {
-                clearTimeout(saveTimer);
-                saveTimer = null;
+        function publishExternal() {
+            onExternal(cloneState());
+            return true;
+        }
+
+        /**
+         * Another tab wrote one localStorage key. File keys update this tab.
+         * open_tabs is ignored here; it is read only when a browser tab loads.
+         */
+        function applyStorageEvent(key, newValue) {
+            if (!key || key === OPEN_TABS_KEY || key === legacyKey) return false;
+            var name = nameFromFileKey(key);
+            if (!name) return false;
+            if (newValue == null) {
+                if (!(name in state.files)) return false;
+                delete state.files[name];
+                repairOpenTabs();
+                return publishExternal();
             }
-            persistNow();
+            var content = String(newValue);
+            if (byteLength(content) > maxFileBytes) {
+                onWarning('Skipped oversized file: ' + name);
+                return false;
+            }
+            if (!(name in state.files) && Object.keys(state.files).length >= maxFiles) {
+                onWarning('Workspace full; could not add ' + name);
+                return false;
+            }
+            if (state.files[name] === content) return false;
+            state.files[name] = content;
+            return publishExternal();
+        }
+
+        /** Catch up file keys after a missed storage event. Does not read open_tabs. */
+        function refreshFilesFromStorage() {
+            var files = readFileMap();
+            var oldNames = Object.keys(state.files);
+            var newNames = Object.keys(files);
+            var changed = oldNames.length !== newNames.length;
+            if (!changed) {
+                for (var i = 0; i < oldNames.length; i++) {
+                    if (files[oldNames[i]] !== state.files[oldNames[i]]) {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            if (!changed) return false;
+            state.files = files;
+            repairOpenTabs();
+            return publishExternal();
+        }
+
+        function flushPersist() {
+            if (state.activeFile && state.files[state.activeFile] != null) {
+                writeFileKey(state.activeFile, state.files[state.activeFile]);
+            }
         }
 
         return {
@@ -458,6 +736,8 @@
             resolvePath: resolvePath,
             mergeHarvested: mergeHarvested,
             flushPersist: flushPersist,
+            applyStorageEvent: applyStorageEvent,
+            refreshFilesFromStorage: refreshFilesFromStorage,
             isSafeFilename: isSafeFilename
         };
     }
@@ -466,6 +746,8 @@
         create: createWorkspace,
         isSafeFilename: isSafeFilename,
         SCHEMA: SCHEMA,
-        VERSION: VERSION
+        VERSION: VERSION,
+        FILE_PREFIX: FILE_PREFIX,
+        OPEN_TABS_KEY: OPEN_TABS_KEY
     };
 })(typeof window !== 'undefined' ? window : self);
