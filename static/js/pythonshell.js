@@ -20,6 +20,7 @@
     var historyIndex = 0;
     var historyDraft = '';
     var HISTORY_MAX = 200;
+    var saveStatusTimer = null;
     var a11yPreview = false;
     var a11ySpeak = true;
     var a11yPreviewLog = null;
@@ -355,11 +356,54 @@
         }
     }
 
+    function isSaveShortcut(ev) {
+        if (!ev || ev.altKey || ev.shiftKey) return false;
+        if (ev.key !== 's' && ev.key !== 'S') return false;
+        // Command-S on Mac, Control-S on Windows. Either modifier saves, so the
+        // browser does not open its own Save Page dialog.
+        return !!(ev.metaKey || ev.ctrlKey);
+    }
+
+    function saveActiveFile() {
+        if (!workspace) return;
+        flushEditorToWorkspace();
+        var name = workspace.getState().activeFile;
+        if (!name) return;
+        if (busy) {
+            announce('Saved ' + name);
+            return;
+        }
+        setStatus('ready', 'Saved ' + name, 'Saved ' + name);
+        if (saveStatusTimer) clearTimeout(saveStatusTimer);
+        saveStatusTimer = setTimeout(function () {
+            saveStatusTimer = null;
+            if (busy) return;
+            var el = $('#runtime-status');
+            if (!el || el.textContent.indexOf('Saved ') !== 0) return;
+            setStatus('ready', 'Ready');
+        }, 1200);
+    }
+
+    function bindSaveShortcut() {
+        document.addEventListener('keydown', function (ev) {
+            if (!isSaveShortcut(ev)) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            saveActiveFile();
+        }, true);
+    }
+
     function isElectronApp() {
         // Desktop wrapper only: it already shows a native Save dialog for <a download>.
         // Do not key off the Electron user-agent — Chromium embeds (and this
         // in-page browser) also include it, and they need the overwrite picker.
         return location.protocol === 'pythonshell:';
+    }
+
+    // Website tabs share one localStorage. The Mac and Windows store apps are a
+    // single window on pythonshell:// and must not listen for other tabs.
+    function crossTabSyncEnabled() {
+        return !isElectronApp();
     }
 
     function applyElectronCopy() {
@@ -578,7 +622,8 @@
         updateRunButtonVisibility();
     }
 
-    function loadActiveIntoEditor() {
+    function loadActiveIntoEditor(opts) {
+        opts = opts || {};
         var st = workspace.getState();
         var name = st.activeFile;
         var content = workspace.getFile(name) || '';
@@ -590,14 +635,81 @@
             return;
         }
         setEditorLoading(true, name);
-        announce('Loading ' + name);
+        if (!opts.silent) announce('Loading ' + name);
         setTimeout(function () {
             if (gen !== editorLoadGen) return;
             fillEditor(content, name);
             if (gen !== editorLoadGen) return;
             setEditorLoading(false);
-            announce('Loaded ' + name);
+            if (!opts.silent) announce('Loaded ' + name);
         }, 50);
+    }
+
+    function restoreEditorCursor(cursor, scroll) {
+        if (!editor || !cursor) return;
+        ignoreAceChange = true;
+        var maxRow = Math.max(0, editor.session.getLength() - 1);
+        var row = Math.min(cursor.row, maxRow);
+        var maxCol = editor.session.getLine(row).length;
+        editor.moveCursorTo(row, Math.min(cursor.column, maxCol));
+        editor.clearSelection();
+        editor.session.setScrollTop(scroll || 0);
+        ignoreAceChange = false;
+    }
+
+    /** Another tab wrote the workspace. Refresh the screen without announcing. */
+    function showStoredWorkspace() {
+        var st = workspace.getState();
+        renderFiles();
+        renderTabs();
+        var name = st.activeFile;
+        var content = workspace.getFile(name) || '';
+        var sameFile = editorLoadedFile === name;
+        if (editor) {
+            if (sameFile && editor.getValue() === content) return;
+            var cursor = sameFile ? editor.getCursorPosition() : null;
+            var scroll = sameFile ? editor.session.getScrollTop() : 0;
+            loadActiveIntoEditor({ silent: true });
+            if (cursor && fileByteLength(content) <= LARGE_FILE_BYTES) {
+                restoreEditorCursor(cursor, scroll);
+            }
+            return;
+        }
+        var ta = $('#source-fallback');
+        if (ta && sameFile && ta.value === content) return;
+        var start = ta && sameFile ? ta.selectionStart : null;
+        var end = ta && sameFile ? ta.selectionEnd : null;
+        loadActiveIntoEditor({ silent: true });
+        if (ta && start != null) {
+            try {
+                ta.selectionStart = Math.min(start, ta.value.length);
+                ta.selectionEnd = Math.min(end, ta.value.length);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    function workspaceStorageKey() {
+        return cfg.storageKey || 'pythonshell-workspace-v1';
+    }
+
+    function onStorageEvent(ev) {
+        if (!crossTabSyncEnabled() || !workspace || !ev) return;
+        try {
+            if (ev.storageArea === window.sessionStorage) return;
+        } catch (e) { /* ignore */ }
+        // pythonshell_open_tabs is read only when a browser tab loads. A
+        // pythonshell_file_ key is the workspace: add, edit, and delete show up here.
+        try {
+            var value = ev.key ? localStorage.getItem(ev.key) : null;
+            workspace.applyStorageEvent(ev.key, value);
+        } catch (e2) { /* ignore */ }
+    }
+
+    function pullStorageIfVisible() {
+        if (!crossTabSyncEnabled() || !workspace || document.visibilityState !== 'visible') return;
+        try {
+            workspace.refreshFilesFromStorage();
+        } catch (e) { /* ignore */ }
     }
 
     function renderFiles() {
@@ -1363,12 +1475,15 @@
         initA11yPreview();
 
         workspace = window.PythonShellWorkspace.create({
-            storageKey: cfg.storageKey || 'pythonshell-workspace-v1',
+            storageKey: workspaceStorageKey(),
             maxFiles: cfg.maxFiles || 40,
             maxFileBytes:
                 isElectronApp() && cfg.maxFileBytesDesktop
                     ? cfg.maxFileBytesDesktop
                     : cfg.maxFileBytes || 200000,
+            onExternal: function () {
+                showStoredWorkspace();
+            },
             onWarning: function (msg) {
                 appendShell(msg, 'line-err');
             }
@@ -1425,6 +1540,7 @@
         });
 
         bindButtons();
+        bindSaveShortcut();
         bindShellInput();
         bindTablistKeys();
         bindShellSplit();
@@ -1462,6 +1578,10 @@
         });
         window.addEventListener('pagehide', persistOnLeave);
         window.addEventListener('beforeunload', persistOnLeave);
+        if (crossTabSyncEnabled()) {
+            window.addEventListener('storage', onStorageEvent);
+            document.addEventListener('visibilitychange', pullStorageIfVisible);
+        }
     }
 
     if (document.readyState === 'loading') {
