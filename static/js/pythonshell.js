@@ -1234,9 +1234,11 @@
                 var dlg = $('#docs-dialog');
                 var browserDocs = $('#docs-browser');
                 var electronDocs = $('#docs-electron');
+                var installDocs = $('#docs-install');
                 var electron = isElectronApp();
                 if (browserDocs) browserDocs.hidden = electron;
                 if (electronDocs) electronDocs.hidden = !electron;
+                if (installDocs) installDocs.hidden = electron;
                 if (dlg && typeof dlg.showModal === 'function') {
                     dlg.showModal();
                     return;
