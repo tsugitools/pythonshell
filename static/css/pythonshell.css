@@ -308,6 +308,7 @@ button.danger {
 }
 
 #about-dialog,
+#docs-dialog,
 #new-file-dialog {
     width: min(28rem, calc(100vw - 2rem));
     padding: 1.15rem 1.25rem 1rem;
@@ -320,8 +321,53 @@ button.danger {
 }
 
 #about-dialog::backdrop,
+#docs-dialog::backdrop,
 #new-file-dialog::backdrop {
     background: rgba(20, 32, 51, 0.35);
+}
+
+#docs-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(42rem, calc(100vw - 2rem));
+    max-height: min(40rem, calc(100vh - 2rem));
+}
+
+#docs-dialog .docs-body {
+    overflow: auto;
+    padding-right: 0.35rem;
+}
+
+#docs-dialog h3 {
+    margin: 1rem 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#docs-dialog p,
+#docs-dialog li {
+    margin: 0 0 0.65rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+#docs-dialog code,
+#docs-dialog pre {
+    font-family: var(--mono);
+    font-size: 0.9em;
+}
+
+#docs-dialog pre {
+    margin: 0 0 0.65rem;
+    padding: 0.45rem 0.6rem;
+    background: var(--code-bg);
+    border-radius: 4px;
+}
+
+#docs-dialog form {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
 }
 
 #new-file-dialog {
@@ -353,6 +399,7 @@ button.danger {
 }
 
 #about-dialog h2,
+#docs-dialog h2,
 #new-file-dialog h2 {
     margin: 0 0 0.5rem;
     padding: 0;

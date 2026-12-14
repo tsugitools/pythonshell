@@ -1228,6 +1228,24 @@
     }
 
     function bindButtons() {
+        var docsBtn = $('#btn-docs');
+        if (docsBtn) {
+            docsBtn.addEventListener('click', function () {
+                var dlg = $('#docs-dialog');
+                var browserDocs = $('#docs-browser');
+                var electronDocs = $('#docs-electron');
+                var electron = isElectronApp();
+                if (browserDocs) browserDocs.hidden = electron;
+                if (electronDocs) electronDocs.hidden = !electron;
+                if (dlg && typeof dlg.showModal === 'function') {
+                    dlg.showModal();
+                    return;
+                }
+                window.alert(
+                    'PythonShell documentation is on https://www.py4e.com/pythonshell'
+                );
+            });
+        }
         var aboutBtn = $('#btn-about');
         if (aboutBtn) {
             if (isElectronApp()) {

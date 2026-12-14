@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/pythonshell.css?v=7">
+  <link rel="stylesheet" href="static/css/pythonshell.css?v=8">
 </head>
 <body>
   <div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -46,6 +46,7 @@
           </svg>
         </button>
         <div id="overflow-menu" class="overflow-menu-panel" role="menu" hidden>
+          <button type="button" role="menuitem" id="btn-docs">Documentation</button>
           <button type="button" role="menuitem" id="btn-about">About</button>
           <button type="button" role="menuitem" id="btn-restart">Restart runtime</button>
           <button type="button" role="menuitem" class="danger" id="btn-reset">Reset workspace</button>
@@ -152,6 +153,151 @@
     </form>
   </dialog>
 
+  <dialog id="docs-dialog" aria-labelledby="docs-title">
+    <h2 id="docs-title">PythonShell</h2>
+    <div class="docs-body">
+      <h3>What you will see</h3>
+      <p>
+        The page has three parts. Files are on the left. The editor is in the middle.
+        A small Linux-like shell is along the bottom, with a <code>$</code> prompt.
+      </p>
+      <p>
+        It starts with a few files, including <code>hello.py</code> and <code>main.py</code>.
+        The first time you open it, wait until the status says Ready. Python is loading.
+      </p>
+
+      <h3>Run a program</h3>
+      <p>
+        Click a <code>.py</code> file, type your program, and press <strong>Run</strong>.
+        Output and errors show up in the shell. You can also run a file by typing
+        <code>python hello.py</code> at the <code>$</code> prompt.
+      </p>
+      <p>
+        The <code>$</code> prompt is a shell, not the Python <code>&gt;&gt;&gt;</code> prompt.
+        Type a command such as <code>python hello.py</code> or <code>ls</code>.
+        Type <code>help</code> to see the commands.
+      </p>
+      <p>
+        To make a new file, use the <strong>+</strong> button above the file list.
+        You can keep more than one version of a program. Give the new file its own
+        name, such as <code>hello-v2.py</code>, and paste a copy of the code into it.
+        The older file stays in the list while you keep working on the new one.
+      </p>
+
+      <h3>When the program asks for input</h3>
+      <p>
+        If your program calls <code>input()</code>, answer in the shell. The
+        <code>$</code> prompt changes so you can type the answer and press Enter.
+      </p>
+      <p>
+        If a program gets stuck, open this <strong>⋯</strong> menu and choose
+        <strong>Restart runtime</strong>. A loop that never ends is stopped for you.
+      </p>
+
+      <div id="docs-browser">
+        <h3>Where your files are saved</h3>
+        <p>
+          Your files stay in this browser on this computer, in a safe browser area
+          called local storage. Come back in that same browser, on that same computer,
+          and they are still there. There is no account. The programs are not stored
+          on a server that follows you around.
+        </p>
+        <p>
+          If PythonShell asks permission to write to local storage when you launch it,
+          say yes. That permission is what lets it keep your files.
+        </p>
+        <p>
+          PythonShell is tied to one computer and one browser. Switch browsers, or
+          sit down at a different computer, and the files are gone. A private window
+          or clearing site data removes them too. Keep copies of most of your files
+          on your own computer so you still have them.
+        </p>
+        <p>
+          <strong>Reset workspace</strong>, in this menu, puts the starter files back
+          and erases what you wrote in PythonShell. A file you already downloaded is
+          still on your computer.
+        </p>
+
+        <h3>Keep a copy on your computer</h3>
+        <p>
+          Download stores a file on your own computer. Upload takes a file from your
+          computer and puts it into PythonShell. The buttons are above the file list,
+          next to <strong>+</strong>.
+        </p>
+        <p>
+          <strong>Download.</strong> Click the file you want so it is open, then press
+          the download button. Your browser saves that file onto your computer. That
+          copy stays if you close the browser or clear the site data.
+        </p>
+        <p>
+          <strong>Upload.</strong> Press the upload button and choose one or more files
+          from your computer. Each one shows up in the file list. If PythonShell already
+          has a file with the same name, it asks before it replaces that file.
+        </p>
+        <p>
+          The shell can do the same thing. <code>download hello.py</code> saves that
+          file to your computer. <code>upload</code> opens the file picker.
+        </p>
+      </div>
+
+      <div id="docs-electron" hidden>
+        <h3>Where your files are saved</h3>
+        <p>
+          Your files stay in this app on this computer. Come back to the app on the
+          same computer and they are still there. There is no account. The programs
+          are not stored on a server that follows you around.
+        </p>
+        <p>
+          The files are tied to this computer. Sit down at a different computer and
+          they are gone. Save copies of most of your files so you still have them.
+        </p>
+        <p>
+          <strong>Reset workspace</strong>, in this menu, puts the starter files back
+          and erases what you wrote in the app. A file you already saved is still on
+          your computer.
+        </p>
+
+        <h3>Open and save files</h3>
+        <p>
+          The desktop app opens files from your computer and saves them back.
+          The buttons above the file list, next to <strong>+</strong>, are
+          <strong>Import</strong> and <strong>Export</strong>.
+        </p>
+        <p>
+          <strong>Open.</strong> Press Import and choose one or more files on your
+          computer. Each one shows up in the file list. You can edit it and run it.
+          If the app already has a file with the same name, it asks before it
+          replaces that file.
+        </p>
+        <p>
+          <strong>Save.</strong> Click the file you want so it is open, then press
+          Export. Choose a folder on your computer. That copy stays if you reset
+          the workspace or move to a different computer.
+        </p>
+        <p>
+          From the shell, <code>upload</code> opens a file from your computer and
+          <code>download hello.py</code> saves that file.
+        </p>
+      </div>
+
+      <h3>PythonShell and the autograder</h3>
+      <p>
+        If you are taking
+        <a href="https://www.py4e.com/" target="_blank" rel="noopener noreferrer">Python for Everybody</a>,
+        you can copy and paste code back and forth between PythonShell and the
+        autograder. Write and try the program here. When it works, select the code,
+        copy it, and paste it into the autograder to turn it in. If you change the
+        code in the autograder, you can copy it from the autograder back into
+        PythonShell and continue to edit here, or edit in the autograder. A program
+        in PythonShell is not turned in until you run it in the autograder and a
+        grade is awarded.
+      </p>
+    </div>
+    <form method="dialog">
+      <button type="submit">Close</button>
+    </form>
+  </dialog>
+
   <dialog id="about-dialog" aria-labelledby="about-title">
     <h2 id="about-title">PythonShell</h2>
     <p>
@@ -182,6 +328,6 @@
   <script src="static/js/runtime.js"></script>
   <script src="static/js/workspace.js?v=9"></script>
   <script src="static/js/shell.js?v=2"></script>
-  <script src="static/js/pythonshell.js?v=20"></script>
+  <script src="static/js/pythonshell.js?v=21"></script>
 </body>
 </html>
