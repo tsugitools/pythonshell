@@ -29,11 +29,46 @@
         var onUpload = typeof options.onUpload === 'function' ? options.onUpload : null;
         var pythonVersion = options.pythonVersion || '3.12.7';
 
+        // Silent easter eggs. Not listed in help. Lookup is case-insensitive
+        // because CMS, SCOPE, VMS, and DOS shouted everything.
+        var aliases = {
+            man: 'help',
+            '?': 'help',
+            cls: 'clear',
+            dir: 'ls',
+            del: 'rm',
+            erase: 'rm',
+            chdir: 'cd',
+            py: 'python',
+            era: 'rm',
+            home: 'clear',
+            catalog: 'ls',
+            directory: 'ls',
+            delete: 'rm',
+            listfile: 'ls',
+            filelist: 'ls',
+            listf: 'ls',
+            state: 'ls',
+            files: 'ls',
+            catlist: 'ls',
+            pflist: 'ls',
+            purge: 'rm',
+            pnpurge: 'rm',
+            list: 'ls',
+            type: 'cat'
+        };
+
+        function resolveAlias(name) {
+            var key = String(name || '');
+            return aliases[key] || aliases[key.toLowerCase()] || name;
+        }
+
         function helpText() {
             return [
                 'Linux-like shell — supported commands:',
                 '  help              Show this help',
                 '  ls [file]         List workspace files',
+                '  cat <file...>     Print file contents',
                 '  rm <file...>      Delete file(s)',
                 '  upload            Upload file(s) into the workspace',
                 '  download <file>   Download a file',
@@ -85,6 +120,36 @@
                 return { ok: true, output: path };
             }
             return { ok: true, output: files.join('  ') };
+        }
+
+        function cmdCat(args) {
+            if (!args.length) {
+                return { ok: false, output: 'shell: cat: missing file operand' };
+            }
+            var chunks = [];
+            var errors = [];
+            for (var i = 0; i < args.length; i++) {
+                var path = workspace.resolvePath(args[i]);
+                if (path == null || path === '.') {
+                    errors.push("shell: cat: '" + args[i] + "': Invalid path");
+                    continue;
+                }
+                var content = workspace.getFile(path);
+                if (content == null) {
+                    errors.push("shell: cat: '" + args[i] + "': No such file");
+                    continue;
+                }
+                chunks.push(content);
+            }
+            var output = chunks.join('');
+            if (errors.length) {
+                if (output && output.charAt(output.length - 1) !== '\n') {
+                    output += '\n';
+                }
+                output += errors.join('\n');
+                return { ok: false, output: output };
+            }
+            return { ok: true, output: output };
         }
 
         function cmdRm(args) {
@@ -237,7 +302,7 @@
             var tokens = tokenize(line);
             if (!tokens.length) return { ok: true, output: '' };
 
-            var cmd = tokens[0];
+            var cmd = resolveAlias(tokens[0]);
             var args = tokens.slice(1);
             var result;
 
@@ -253,6 +318,9 @@
                     break;
                 case 'ls':
                     result = cmdLs(args);
+                    break;
+                case 'cat':
+                    result = cmdCat(args);
                     break;
                 case 'rm':
                     result = cmdRm(args);
