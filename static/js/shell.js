@@ -58,6 +58,29 @@
             type: 'cat'
         };
 
+        var maze = 'You are in a maze of twisty little passages, all alike.';
+        var eggs = {
+            whoami:
+                'anonymous\n' +
+                'PythonShell has no accounts and does not collect personally identifiable information.',
+            xyzzy: 'Nothing happens.',
+            plugh: 'A hollow voice says "xyzzy".',
+            north: maze,
+            south: maze,
+            east: maze,
+            west: maze,
+            n: maze,
+            s: maze,
+            e: maze,
+            w: maze
+        };
+
+        function cmdEgg(name) {
+            var key = String(name || '').toLowerCase();
+            if (!Object.prototype.hasOwnProperty.call(eggs, key)) return null;
+            return { ok: true, output: eggs[key] };
+        }
+
         function resolveAlias(name) {
             var key = String(name || '');
             return aliases[key] || aliases[key.toLowerCase()] || name;
@@ -304,9 +327,9 @@
 
             var cmd = resolveAlias(tokens[0]);
             var args = tokens.slice(1);
-            var result;
+            var result = cmdEgg(cmd);
 
-            switch (cmd) {
+            if (!result) switch (cmd) {
                 case 'help':
                     result = cmdHelp();
                     break;
