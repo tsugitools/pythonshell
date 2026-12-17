@@ -34,7 +34,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "package.json"
+      "package.json",
+      "icons/icon.png"
     ],
     "extraResources": [
       {
@@ -128,7 +129,7 @@
       "publisher": "CN=8B24B106-488C-4DBE-B74E-F87CA3ECF9DC",
       "publisherDisplayName": "Dr. Chuck",
       "displayName": "PythonShell",
-      "backgroundColor": "#0b6e4f",
+      "backgroundColor": "#111111",
       "showNameOnTiles": true,
       "minVersion": "10.0.17763.0",
       "maxVersionTested": "10.0.26100.0",

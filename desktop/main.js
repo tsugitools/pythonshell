@@ -18,7 +18,8 @@ app.commandLine.appendSwitch('js-flags', '--experimental-wasm-jspi');
 app.commandLine.appendSwitch('unlimited-storage');
 
 // npm start runs Electron.app, so the macOS dock still says "Electron".
-// Packaged builds use productName "PythonShell". setName fixes the menu now.
+// Packaged builds use productName "PythonShell" and icons/icon.icns.
+// setName fixes the menu now. The dock image is applied after ready.
 app.setName('PythonShell');
 
 protocol.registerSchemesAsPrivileged([
@@ -243,6 +244,13 @@ function createMenu() {
 }
 
 app.whenReady().then(function () {
+    // Dev still launches Electron.app, whose dock icon is the Electron logo.
+    // Packaged Mac and Mac App Store builds keep the icns from the bundle.
+    if (!app.isPackaged && process.platform === 'darwin' && app.dock) {
+        const dockIcon = path.join(__dirname, 'icons', 'icon.png');
+        if (fs.existsSync(dockIcon)) app.dock.setIcon(dockIcon);
+    }
+
     registerProtocol();
 
     session.defaultSession.setPermissionRequestHandler(function (_wc, _permission, callback) {
