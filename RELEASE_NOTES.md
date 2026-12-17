@@ -4,6 +4,12 @@ Short copy for app-store “What’s new” fields. Newest first.
 
 ## Unreleased
 
+## v0.9.6
+
+Windows only. Apple stays on 0.9.5.
+
+The app icon is the blue snake with a yellow >>>. Microsoft never received 0.9.4 or 0.9.5, so paste the 0.9.5 text below as well.
+
 ## v0.9.5
 
 0.9.4 was never uploaded. Paste this. It covers everything since 0.9.3.

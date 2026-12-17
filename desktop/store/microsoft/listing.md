@@ -49,7 +49,7 @@ PythonShell is part of Python for Everybody (https://www.py4e.com/).
 
 ## What’s new in this version
 
-Python 3.12 is included in the app, so Run works without a network connection. About, Restart runtime, and Reset workspace are in the ... menu so the top bar stays clear. Ready sits next to Run.
+The app icon is the blue snake with a yellow >>>. Python 3.12 is included in the app, so Run works without a network connection. Closing the last window quits the app; editor work is saved first. About, Restart runtime, and Reset workspace are in the ... menu, and Ready sits next to Run. New file asks for a name inside the app. Import and Export use tray icons. Select a file in the list to edit it. The shell no longer mentions where work is stored.
 
 ## Search terms
 
@@ -66,7 +66,7 @@ python, python playground, learn python, py4e, python for everybody, coding, edi
 
 ## Screenshot caption
 
-`screenshot_01-0.9.3.png` — Edit `hello.py`, press Run, and see `hello py4e` in the Linux-like shell.
+`screenshot_01-0.9.6.png` — Edit `hello.py`, press Run, and see `hello py4e` in the Linux-like shell. The 0.9.3 capture stays in this folder.
 
 ## Notes for certification testers
 
