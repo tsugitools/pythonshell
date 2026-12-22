@@ -24,6 +24,8 @@
     var DEFAULT_SEED_FILES = [
         { name: 'about.txt', url: 'static/files/about.txt' },
         { name: 'romeo.txt', url: 'static/files/romeo.txt' },
+        { name: 'words.txt', url: 'static/files/words.txt' },
+        { name: 'clown.txt', url: 'static/files/clown.txt' },
         { name: 'mbox-short.txt', url: 'static/files/mbox-short.txt' }
     ];
 

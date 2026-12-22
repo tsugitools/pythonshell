@@ -27,7 +27,7 @@ What you can do
 • See print output, errors, and tracebacks
 • Answer `input()` prompts in the shell
 • Stop a runaway program (the runtime times out and restarts)
-• Reset the workspace to the starter files (`hello.py`, `main.py`, `about.txt`, `romeo.txt`, `mbox-short.txt`)
+• Reset the workspace to the starter files (`hello.py`, `main.py`, `about.txt`, `romeo.txt`, `words.txt`, `clown.txt`, `mbox-short.txt`)
 
 What it is not
 

@@ -18,7 +18,7 @@ Reset workspace restores these starter files.
 For more permanent storage, you can upload and download files
 from this editor to your personal computer.
 
-Sample data files: romeo.txt, mbox-short.txt
+Sample data files: romeo.txt, words.txt, clown.txt, mbox-short.txt
 
 For more materials, auto graders, and more courses, please see
 https://www.py4e.com and https://www.masterprogrammer.com.

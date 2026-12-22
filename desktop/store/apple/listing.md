@@ -49,7 +49,7 @@ WHAT YOU CAN DO
 • See print output, errors, and tracebacks
 • Answer input() prompts in the shell
 • Stop a runaway program (the runtime times out and restarts)
-• Reset the workspace to the starter files (hello.py, main.py, about.txt, romeo.txt, mbox-short.txt)
+• Reset the workspace to the starter files (hello.py, main.py, about.txt, romeo.txt, words.txt, clown.txt, mbox-short.txt)
 
 WHAT IT IS NOT
 
@@ -142,7 +142,7 @@ Demo account: none.
 
 5. REGIONS. The app functions the same in all App Store regions. There are no geo-restricted features, localized catalogs, or region-specific content.
 
-6. REGULATED INDUSTRY / PROTECTED MATERIAL. Not a regulated industry. Sample files (hello.py, main.py, about.txt, romeo.txt, mbox-short.txt) are course materials we provide. We have the rights to ship this app and those files. The Romeo excerpt is public-domain text used for teaching. No medical, financial, government, or licensed third-party media credentials apply.
+6. REGULATED INDUSTRY / PROTECTED MATERIAL. Not a regulated industry. Sample files (hello.py, main.py, about.txt, romeo.txt, words.txt, clown.txt, mbox-short.txt) are course materials we provide. We have the rights to ship this app and those files. The Romeo excerpt is public-domain text used for teaching. No medical, financial, government, or licensed third-party media credentials apply.
 
 ## Screenshot caption
 

@@ -83,7 +83,7 @@ Pipes, redirects, globs, and a Python REPL are not supported.
 
 - Workspace key: `pythonshell-workspace-v1` (see `window.PYTHONSHELL.storageKey`).
 - Clearing site data, using another browser, or private mode can lose work.
-- **Reset workspace** clears localStorage for this tool and restores defaults: `hello.py`, `main.py`, `about.txt`, `romeo.txt`, and `mbox-short.txt` (from `static/files/`).
+- **Reset workspace** clears localStorage for this tool and restores defaults: `hello.py`, `main.py`, `about.txt`, `romeo.txt`, `words.txt`, `clown.txt`, and `mbox-short.txt` (from `static/files/`).
 
 ## Caching
 

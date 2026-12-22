@@ -110,7 +110,7 @@ pythonshell/
 │   └── bump-worker-cache.sh
 └── static/                 # hyper-cacheable on CDN
     ├── css/pythonshell.css
-    ├── files/              # seed texts (about, romeo, mbox-short)
+    ├── files/              # seed texts (about, romeo, words, clown, mbox-short)
     ├── js/
     │   ├── pythonshell.js
     │   ├── workspace.js
