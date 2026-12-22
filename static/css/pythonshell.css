@@ -713,6 +713,8 @@ body.is-splitting #ace-host {
     font-family: var(--mono);
     color: #9ad7b8;
     user-select: none;
+    white-space: pre;
+    flex-shrink: 0;
 }
 
 #shell-input {

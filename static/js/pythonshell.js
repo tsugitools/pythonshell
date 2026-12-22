@@ -244,7 +244,7 @@
         inputPrompt = prompt == null ? '' : String(prompt);
         // Summarize prints that arrived before this input() prompt.
         flushOutputAnnounceExtras();
-        setShellPrompt(inputPrompt || '?');
+        setShellPrompt(inputPrompt);
         setStatus('running', 'Waiting for input…');
         var label = inputPrompt
             ? 'Python input: ' + inputPrompt
@@ -254,7 +254,7 @@
         var shellInput = $('#shell-input');
         if (shellInput) {
             shellInput.disabled = false;
-            shellInput.placeholder = 'Type a response, then Enter';
+            shellInput.placeholder = '';
             shellInput.focus();
         }
         var runBtn = $('#btn-run');
