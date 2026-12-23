@@ -99,7 +99,10 @@
                 '  cd [path]         Change directory (workspace root only)',
                 '  python <file.py>  Run a Python file',
                 '  echo [args...]    Print arguments',
-                '  clear             Clear the shell'
+                '  clear             Clear the shell',
+                '',
+                'While a program is running: Stop or Ctrl-C stops it.',
+                'At an input() prompt: Ctrl-D sends end of file.'
             ].join('\n');
         }
 
