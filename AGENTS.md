@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## Git
+
+This repo has no real CI. Unless the user says otherwise, work on `main`. Do not create a feature branch, open a pull request, or push unless asked. Do not commit unless the user asks.
+
 ## Before a release tag
 
 A `v*` tag starts the desktop release build. Store screenshots and the App Review demo live in the repo and are easy to leave behind the UI.
