@@ -107,8 +107,8 @@
                     onStatus('running', msg);
                     return;
                 }
-                if (msg.status === 'stdout') {
-                    onStatus('stdout', msg);
+                if (msg.status === 'stdout' || msg.status === 'stderr') {
+                    onStatus(msg.status, msg);
                     return;
                 }
                 if (msg.status === 'stdin') {

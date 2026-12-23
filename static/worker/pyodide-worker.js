@@ -230,12 +230,30 @@ self.pythonshellReadline = function (prompt) {
     });
 };
 
-self.pythonshellFlushOutput = function (text) {
+var streamedChars = 0;
+
+function flushCaptured(text, field) {
     text = text == null ? '' : String(text);
     if (!text) return;
-    reply(currentRunRequestId, 'run', 'stdout', {
-        stdout: truncateOutput(text)
-    });
+    if (streamedChars >= MAX_OUTPUT_CHARS) return;
+    var room = MAX_OUTPUT_CHARS - streamedChars;
+    if (text.length > room) {
+        text = text.slice(0, Math.max(0, room - 20)) + '\n... [truncated]';
+        streamedChars = MAX_OUTPUT_CHARS;
+    } else {
+        streamedChars += text.length;
+    }
+    var extra = {};
+    extra[field] = text;
+    reply(currentRunRequestId, 'run', field, extra);
+}
+
+self.pythonshellFlushOutput = function (text) {
+    flushCaptured(text, 'stdout');
+};
+
+self.pythonshellFlushStderr = function (text) {
+    flushCaptured(text, 'stderr');
 };
 
 async function runWorkspace(payload) {
@@ -251,17 +269,57 @@ async function runWorkspace(payload) {
 
     prepareExecution(files);
     var before = listWorkFiles();
+    streamedChars = 0;
 
     // Patch input() with run_sync(Promise) so sync student code (including
     // input inside def) can wait while the worker still processes stdin_response.
     var setupCode = [
-        'import io, sys, json, time, runpy, builtins',
+        'import sys, json, time, runpy, builtins',
         'from pyodide.ffi import run_sync',
         'import js',
         'from result import format_exception',
         '',
-        '_stdout = io.StringIO()',
-        '_stderr = io.StringIO()',
+        'class __pythonshell_stream__:',
+        '    encoding = "utf-8"',
+        '    def __init__(self, is_err=False):',
+        '        self._parts = []',
+        '        self._size = 0',
+        '        self._is_err = is_err',
+        '        self._last = time.perf_counter()',
+        '    def write(self, s):',
+        '        if s is None:',
+        '            return 0',
+        '        s = str(s)',
+        '        if not s:',
+        '            return 0',
+        '        self._parts.append(s)',
+        '        self._size += len(s)',
+        '        now = time.perf_counter()',
+        '        if self._size >= 4096 or ("\\n" in s and now - self._last >= 0.03):',
+        '            self.flush()',
+        '        return len(s)',
+        '    def flush(self):',
+        '        if not self._parts:',
+        '            return',
+        '        text = "".join(self._parts)',
+        '        self._parts = []',
+        '        self._size = 0',
+        '        self._last = time.perf_counter()',
+        '        if self._is_err:',
+        '            js.pythonshellFlushStderr(text)',
+        '        else:',
+        '            js.pythonshellFlushOutput(text)',
+        '    def isatty(self):',
+        '        return False',
+        '    def readable(self):',
+        '        return False',
+        '    def writable(self):',
+        '        return True',
+        '    def seekable(self):',
+        '        return False',
+        '',
+        '_stdout = __pythonshell_stream__(False)',
+        '_stderr = __pythonshell_stream__(True)',
         'sys.stdout = _stdout',
         'sys.stderr = _stderr',
         '',
@@ -292,11 +350,8 @@ async function runWorkspace(payload) {
         '    return line',
         '',
         'def __pythonshell_input__(prompt=""):',
-        '    text = _stdout.getvalue()',
-        '    if text:',
-        '        js.pythonshellFlushOutput(text)',
-        '        _stdout.seek(0)',
-        '        _stdout.truncate(0)',
+        '    _stdout.flush()',
+        '    _stderr.flush()',
         '    result = run_sync(js.pythonshellReadline("" if prompt is None else str(prompt)))',
         '    if __pythonshell_flag__(result, "interrupt"):',
         '        raise KeyboardInterrupt',
@@ -317,10 +372,12 @@ async function runWorkspace(payload) {
         '    _exc = format_exception(e)',
         'except Exception as e:',
         '    _exc = format_exception(e)',
+        '_stdout.flush()',
+        '_stderr.flush()',
         '_duration_ms = int(round((time.perf_counter() - _started) * 1000))',
         '_result_json = json.dumps({',
-        "    'stdout': _stdout.getvalue(),",
-        "    'stderr': _stderr.getvalue(),",
+        "    'stdout': '',",
+        "    'stderr': '',",
         "    'exception': _exc,",
         "    'duration_ms': _duration_ms,",
         '})'

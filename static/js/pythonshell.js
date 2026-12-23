@@ -18,6 +18,7 @@
     var inputPrompt = '';
     var programRunning = false;
     var aborting = false;
+    var sawStderr = false;
     var history = [];
     var historyIndex = 0;
     var historyDraft = '';
@@ -1071,6 +1072,7 @@
         resetOutputAnnounce();
         programRunning = true;
         aborting = false;
+        sawStderr = false;
         setBusy(true);
         setStatus('running', 'Running…', 'Running ' + entry);
 
@@ -1080,7 +1082,7 @@
             .then(function (msg) {
                 exitInputMode();
                 presentRunResult(msg);
-                var failed = !!(msg && (msg.exception || (msg.stderr && String(msg.stderr).trim())));
+                var failed = !!(msg && (msg.exception || sawStderr || (msg.stderr && String(msg.stderr).trim())));
                 if (failed) {
                     setStatus('ready', 'Ready', 'Finished ' + entry + ' with errors');
                 } else {
@@ -1648,6 +1650,11 @@
                         var chunk = String(msg.stdout).replace(/\n$/, '');
                         appendShell(chunk, 'line-out');
                         ingestStdoutForAnnounce(chunk);
+                    }
+                } else if (status === 'stderr') {
+                    if (msg && msg.stderr) {
+                        sawStderr = true;
+                        appendShell(String(msg.stderr).replace(/\n$/, ''), 'line-err');
                     }
                 } else if (status === 'stdin') {
                     enterInputMode(msg && msg.prompt);
