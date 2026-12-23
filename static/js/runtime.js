@@ -25,6 +25,7 @@
         var ready = false;
         var initPromise = null;
         var awaitingStdin = false;
+        var awaitingPager = false;
 
         function clearTimeoutTimer() {
             if (timeoutTimer != null) {
@@ -36,6 +37,7 @@
         function rejectPending(err) {
             clearTimeoutTimer();
             awaitingStdin = false;
+            awaitingPager = false;
             if (pending) {
                 var p = pending;
                 pending = null;
@@ -47,6 +49,7 @@
         function terminateWorker() {
             clearTimeoutTimer();
             awaitingStdin = false;
+            awaitingPager = false;
             if (worker) {
                 try {
                     worker.terminate();
@@ -63,11 +66,12 @@
             clearTimeoutTimer();
             timeoutMsActive = timeoutMs == null ? DEFAULT_TIMEOUT_MS : timeoutMs;
             timeoutTimer = setTimeout(function () {
-                if (!pending || currentRequestId !== requestId || awaitingStdin) return;
+                if (!pending || currentRequestId !== requestId || awaitingStdin || awaitingPager) return;
                 pending = null;
                 currentRequestId = null;
                 timeoutTimer = null;
                 awaitingStdin = false;
+                awaitingPager = false;
                 onStatus('timeout', {
                     request_id: requestId,
                     operation: operation,
@@ -113,8 +117,15 @@
                 }
                 if (msg.status === 'stdin') {
                     awaitingStdin = true;
+                    awaitingPager = false;
                     clearTimeoutTimer();
                     onStatus('stdin', msg);
+                    return;
+                }
+                if (msg.status === 'pager') {
+                    awaitingPager = true;
+                    clearTimeoutTimer();
+                    onStatus('pager', msg);
                     return;
                 }
                 if (
@@ -124,6 +135,7 @@
                 ) {
                     clearTimeoutTimer();
                     awaitingStdin = false;
+                    awaitingPager = false;
                     var p = pending;
                     pending = null;
                     currentRequestId = null;
@@ -165,6 +177,7 @@
             var requestId = operation + '-' + nextSeq++;
             currentRequestId = requestId;
             awaitingStdin = false;
+            awaitingPager = false;
 
             return new Promise(function (resolve, reject) {
                 pending = { resolve: resolve, reject: reject, operation: operation };
@@ -216,6 +229,22 @@
             return sendStdin({ line: '', eof: false, interrupt: true });
         }
 
+        function continuePager() {
+            if (!worker || !awaitingPager || !currentRequestId || !pending) {
+                return false;
+            }
+            awaitingPager = false;
+            worker.postMessage({
+                protocol_version: PROTOCOL_VERSION,
+                request_id: currentRequestId,
+                operation: 'pager_response',
+                payload: {}
+            });
+            startTimeoutClock(timeoutMsActive, currentRequestId, pending.operation, pending.reject);
+            onStatus('running', { operation: 'run', message: 'Running…' });
+            return true;
+        }
+
         function abort() {
             if (!pending || pending.operation !== 'run') {
                 return Promise.resolve(false);
@@ -231,6 +260,7 @@
             pending = null;
             currentRequestId = null;
             awaitingStdin = false;
+            awaitingPager = false;
             clearTimeoutTimer();
             onStatus('interrupt', {
                 request_id: requestId,
@@ -286,14 +316,15 @@
             return init();
         }
 
-        function run(files, entry, timeoutMs) {
+        function run(files, entry, timeoutMs, paging) {
             return init().then(function () {
                 onStatus('running', { operation: 'run' });
                 return callWorker(
                     'run',
                     {
                         files: files || {},
-                        entry: entry || 'main.py'
+                        entry: entry || 'main.py',
+                        paging: !!paging
                     },
                     timeoutMs
                 );
@@ -311,6 +342,10 @@
             return awaitingStdin;
         }
 
+        function isAwaitingPager() {
+            return awaitingPager;
+        }
+
         return {
             init: init,
             restart: restart,
@@ -319,8 +354,10 @@
             respondStdin: respondStdin,
             respondEof: respondEof,
             interruptStdin: interruptStdin,
+            continuePager: continuePager,
             isReady: isReady,
             isAwaitingStdin: isAwaitingStdin,
+            isAwaitingPager: isAwaitingPager,
             terminate: terminateWorker
         };
     }

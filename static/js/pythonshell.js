@@ -20,6 +20,9 @@
     var aborting = false;
     var sawStderr = false;
     var shellFollow = true;
+    var pagerWaiting = false;
+    var pendingStdinPrompt = null;
+    var PAGE_STORE_KEY = 'pythonshell-shell-page';
     var history = [];
     var historyIndex = 0;
     var historyDraft = '';
@@ -243,6 +246,89 @@
         if (input) input.setAttribute('aria-label', text);
     }
 
+    function pagingOn() {
+        var box = $('#shell-page');
+        return !!(box && box.checked);
+    }
+
+    function pagerHasMoreBelow() {
+        var out = $('#shell-output');
+        if (!out) return false;
+        return out.scrollHeight - out.scrollTop - out.clientHeight >= 24;
+    }
+
+    function hidePagerPrompt() {
+        var prompt = $('#shell-pager-prompt');
+        if (prompt) prompt.hidden = true;
+    }
+
+    function showPagerPrompt() {
+        var prompt = $('#shell-pager-prompt');
+        if (prompt) prompt.hidden = false;
+    }
+
+    function releasePagerHold() {
+        pagerWaiting = false;
+        hidePagerPrompt();
+        if (runtime && runtime.isAwaitingPager()) {
+            runtime.continuePager();
+        }
+        if (pendingStdinPrompt != null && !(runtime && runtime.isAwaitingPager())) {
+            var prompt = pendingStdinPrompt;
+            pendingStdinPrompt = null;
+            enterInputMode(prompt);
+        }
+    }
+
+    function scrollPagerToLatestCommand() {
+        var out = $('#shell-output');
+        if (!out || !out.lastElementChild) return;
+        var cmd = out.lastElementChild;
+        out.scrollTop += cmd.getBoundingClientRect().top - out.getBoundingClientRect().top;
+    }
+
+    function maybeStartPager() {
+        if (!pagingOn()) return;
+        shellFollow = false;
+        if (pagerHasMoreBelow()) {
+            pagerWaiting = true;
+            showPagerPrompt();
+            setStatus('running', 'Paging…', 'Paging output');
+            var shellInput = $('#shell-input');
+            if (shellInput) shellInput.disabled = true;
+            return;
+        }
+        if (runtime && runtime.isAwaitingPager()) {
+            runtime.continuePager();
+        }
+    }
+
+    function pagerSpace() {
+        if (!pagingOn()) return;
+        hidePagerPrompt();
+        var out = $('#shell-output');
+        if (out) out.scrollTop = out.scrollTop + out.clientHeight;
+        if (pagerHasMoreBelow()) {
+            pagerWaiting = true;
+            showPagerPrompt();
+            return;
+        }
+        releasePagerHold();
+    }
+
+    function pagerQuit() {
+        if (!pagingOn() && !pagerWaiting) return;
+        hidePagerPrompt();
+        pagerWaiting = false;
+        pendingStdinPrompt = null;
+        if (programRunning) {
+            abortProgram();
+            return;
+        }
+        setBusy(false);
+        setStatus('ready', 'Ready');
+    }
+
     function enterInputMode(prompt) {
         awaitingInput = true;
         inputPrompt = prompt == null ? '' : String(prompt);
@@ -311,7 +397,7 @@
         updateRunButtonVisibility();
         // Restart stays available so a stuck input()/run can be killed.
         if (restartBtn) restartBtn.disabled = !runtime;
-        if (shellInput) shellInput.disabled = busy && !awaitingInput;
+        if (shellInput) shellInput.disabled = pagerWaiting || (busy && !awaitingInput);
         updateAbortButton();
     }
 
@@ -422,7 +508,11 @@
         div.className = className || 'line-out';
         div.textContent = text;
         out.appendChild(div);
-        if (shellFollow) out.scrollTop = out.scrollHeight;
+        if (pagingOn()) {
+            shellFollow = false;
+        } else if (shellFollow) {
+            out.scrollTop = out.scrollHeight;
+        }
         if (className === 'line-err') {
             // Short polite summary; full text remains in the log for review.
             var summary = String(text).split('\n')[0];
@@ -435,6 +525,8 @@
         var out = $('#shell-output');
         if (out) out.innerHTML = '';
         shellFollow = true;
+        pagerWaiting = false;
+        pendingStdinPrompt = null;
     }
 
     function formatException(exc) {
@@ -523,6 +615,26 @@
                 if (!awaitingInput && !(runtime && runtime.isAwaitingStdin())) return;
                 ev.preventDefault();
                 submitStdinEof();
+            }
+        }, true);
+    }
+
+    function bindPagerKeys() {
+        document.addEventListener('keydown', function (ev) {
+            if (!pagingOn() || awaitingInput) return;
+            if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+            var key = ev.key;
+            if (key === ' ' || key === 'Spacebar') {
+                if (!pagerWaiting && !pagerHasMoreBelow()) return;
+                ev.preventDefault();
+                pagerSpace();
+                return;
+            }
+            if (key === 'q' || key === 'Q') {
+                if (!pagerWaiting && !pagerHasMoreBelow() && !programRunning) return;
+                if (hasCopySelection()) return;
+                ev.preventDefault();
+                pagerQuit();
             }
         }, true);
     }
@@ -1079,6 +1191,7 @@
         if (msg.stderr) appendShell(msg.stderr.replace(/\n$/, ''), 'line-err');
         if (msg.exception) appendShell(formatException(msg.exception), 'line-err');
         harvestFromResult(msg);
+        maybeStartPager();
     }
 
     function runEntry(entry) {
@@ -1093,12 +1206,19 @@
         programRunning = true;
         aborting = false;
         sawStderr = false;
+        pagerWaiting = false;
+        pendingStdinPrompt = null;
+        hidePagerPrompt();
+        if (pagingOn()) {
+            shellFollow = false;
+            scrollPagerToLatestCommand();
+        }
         setBusy(true);
         setStatus('running', 'Running…', 'Running ' + entry);
 
         var timeoutMs = cfg.defaultTimeoutMs || 5000;
         return runtime
-            .run(files, entry, timeoutMs)
+            .run(files, entry, timeoutMs, pagingOn())
             .then(function (msg) {
                 exitInputMode();
                 presentRunResult(msg);
@@ -1244,6 +1364,12 @@
         flushEditorToWorkspace();
         appendShell('$ ' + line, 'line-cmd');
         pushShellHistory(line);
+        if (pagingOn()) {
+            shellFollow = false;
+            pagerWaiting = false;
+            hidePagerPrompt();
+            scrollPagerToLatestCommand();
+        }
 
         var result = shell.exec(line);
         if (result.async && result.promise) {
@@ -1252,6 +1378,7 @@
                 if (value && typeof value.ok === 'boolean' && value.output) {
                     appendShell(value.output, value.ok ? 'line-out' : 'line-err');
                     if (value.ok) announceOutputBlock(value.output);
+                    maybeStartPager();
                 }
             }).catch(function (err) {
                 if (err && err.message === 'Already running') {
@@ -1267,6 +1394,7 @@
         if (result.output) {
             appendShell(result.output, result.ok ? 'line-out' : 'line-err');
             if (result.ok) announceOutputBlock(result.output);
+            maybeStartPager();
         }
         return Promise.resolve();
     }
@@ -1682,14 +1810,23 @@
                         var chunk = String(msg.stdout).replace(/\n$/, '');
                         appendShell(chunk, 'line-out');
                         ingestStdoutForAnnounce(chunk);
+                        maybeStartPager();
                     }
                 } else if (status === 'stderr') {
                     if (msg && msg.stderr) {
                         sawStderr = true;
                         appendShell(String(msg.stderr).replace(/\n$/, ''), 'line-err');
+                        maybeStartPager();
                     }
+                } else if (status === 'pager') {
+                    maybeStartPager();
                 } else if (status === 'stdin') {
-                    enterInputMode(msg && msg.prompt);
+                    if (pagingOn() && (pagerWaiting || pagerHasMoreBelow() || (runtime && runtime.isAwaitingPager()))) {
+                        pendingStdinPrompt = msg && msg.prompt;
+                        maybeStartPager();
+                    } else {
+                        enterInputMode(msg && msg.prompt);
+                    }
                 } else if (status === 'timeout') {
                     exitInputMode();
                     setStatus('error', 'Timed out', 'Execution timed out');
@@ -1727,7 +1864,23 @@
         bindButtons();
         bindSaveShortcut();
         bindAbortShortcuts();
+        bindPagerKeys();
         bindShellInput();
+        var pageBox = $('#shell-page');
+        if (pageBox) {
+            try {
+                pageBox.checked = localStorage.getItem(PAGE_STORE_KEY) === '1';
+            } catch (e) {
+                pageBox.checked = false;
+            }
+            pageBox.addEventListener('change', function () {
+                try {
+                    localStorage.setItem(PAGE_STORE_KEY, pageBox.checked ? '1' : '0');
+                } catch (err) {
+                    /* ignore quota / private mode */
+                }
+            });
+        }
         bindTablistKeys();
         bindShellSplit();
         loadShellHistory();

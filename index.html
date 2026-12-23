@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/pythonshell.css?v=12">
+  <link rel="stylesheet" href="static/css/pythonshell.css?v=13">
 </head>
 <body>
   <div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -120,6 +120,10 @@
             <div class="panel-head">
               <h2 class="panel-title">Linux-like shell</h2>
               <div class="shell-actions">
+                <label class="shell-page-toggle" title="Pause output at the end of each page">
+                  <input type="checkbox" id="shell-page">
+                  Page
+                </label>
                 <button type="button" id="btn-shell-clear" title="Clear" aria-label="Clear shell">Clear</button>
                 <button type="button" id="btn-shell-top" title="Jump to top" aria-label="Jump to top">&lt;&lt;</button>
                 <button type="button" id="btn-shell-end" title="Jump to end" aria-label="Jump to end">&gt;&gt;</button>
@@ -132,6 +136,7 @@
               aria-live="off"
               aria-label="Shell output"
             ></div>
+            <div id="shell-pager-prompt" class="shell-pager-prompt" hidden>:</div>
             <div class="shell-input-row">
               <span id="shell-prompt" class="shell-prompt" aria-hidden="true">$</span>
               <label class="sr-only" for="shell-input" id="shell-input-label">Shell command</label>
@@ -182,6 +187,8 @@
         <code>python hello.py</code> at the <code>$</code> prompt.
         Use <strong>Clear</strong> to empty the shell, <strong>&lt;&lt;</strong> to jump to the top,
         and <strong>&gt;&gt;</strong> to jump to the end.
+        Check <strong>Page</strong> to pause output at the end of each page.
+        Space shows the next page, and <code>q</code> quits.
       </p>
       <p>
         The <code>$</code> prompt is a shell, not the Python <code>&gt;&gt;&gt;</code> prompt.
@@ -344,7 +351,7 @@
     window.PYTHONSHELL = {
       pyodideVersion: '0.27.5',
       pythonVersion: '3.12.7',
-      workerUrl: 'static/worker/pyodide-worker.js?v=12',
+      workerUrl: 'static/worker/pyodide-worker.js?v=13',
       storageKey: 'pythonshell-workspace-v1',
       defaultTimeoutMs: 5000,
       maxFileBytes: 200000,
@@ -353,9 +360,9 @@
     };
   </script>
   <script src="static/js/vendor/ace/ace.js"></script>
-  <script src="static/js/runtime.js?v=2"></script>
+  <script src="static/js/runtime.js?v=3"></script>
   <script src="static/js/workspace.js?v=11"></script>
-  <script src="static/js/shell.js?v=11"></script>
-  <script src="static/js/pythonshell.js?v=27"></script>
+  <script src="static/js/shell.js?v=13"></script>
+  <script src="static/js/pythonshell.js?v=29"></script>
 </body>
 </html>

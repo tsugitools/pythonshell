@@ -24,6 +24,7 @@ var resultSource = null;
 var ready = false;
 var currentRunRequestId = null;
 var stdinWaiter = null;
+var pagerWaiter = null;
 
 function reply(requestId, operation, status, extra) {
     var msg = Object.assign(
@@ -217,6 +218,14 @@ function rejectStdinWaiter(err) {
     }
 }
 
+function rejectPagerWaiter(err) {
+    if (pagerWaiter) {
+        var w = pagerWaiter;
+        pagerWaiter = null;
+        w.reject(err || new Error('pager cancelled'));
+    }
+}
+
 /**
  * Called from Python via await js.pythonshellReadline(prompt).
  * Yields the worker event loop so stdin_response can resolve this Promise.
@@ -256,9 +265,18 @@ self.pythonshellFlushStderr = function (text) {
     flushCaptured(text, 'stderr');
 };
 
+self.pythonshellPagerWait = function () {
+    return new Promise(function (resolve, reject) {
+        rejectPagerWaiter(new Error('superseded'));
+        pagerWaiter = { resolve: resolve, reject: reject };
+        reply(currentRunRequestId, 'run', 'pager', {});
+    });
+};
+
 async function runWorkspace(payload) {
     var files = (payload && payload.files) || {};
     var entry = (payload && payload.entry) || 'main.py';
+    var paging = !!(payload && payload.paging);
 
     if (!isSafeFilename(entry)) {
         throw new Error('Invalid entry filename: ' + entry);
@@ -309,6 +327,8 @@ async function runWorkspace(payload) {
         '            js.pythonshellFlushStderr(text)',
         '        else:',
         '            js.pythonshellFlushOutput(text)',
+        '        if _paging:',
+        '            run_sync(js.pythonshellPagerWait())',
         '    def isatty(self):',
         '        return False',
         '    def readable(self):',
@@ -318,6 +338,7 @@ async function runWorkspace(payload) {
         '    def seekable(self):',
         '        return False',
         '',
+        '_paging = ' + (paging ? 'True' : 'False'),
         '_stdout = __pythonshell_stream__(False)',
         '_stderr = __pythonshell_stream__(True)',
         'sys.stdout = _stdout',
@@ -420,6 +441,15 @@ self.onmessage = async function (ev) {
             return;
         }
 
+        if (operation === 'pager_response') {
+            if (pagerWaiter) {
+                var pw = pagerWaiter;
+                pagerWaiter = null;
+                pw.resolve(true);
+            }
+            return;
+        }
+
         if (operation === 'init') {
             await loadPyodideRuntime();
             ready = true;
@@ -438,6 +468,7 @@ self.onmessage = async function (ev) {
         if (operation === 'run') {
             currentRunRequestId = requestId;
             rejectStdinWaiter(new Error('new run'));
+            rejectPagerWaiter(new Error('new run'));
             reply(requestId, 'run', 'running');
             try {
                 var runResult = await runWorkspace(payload);
@@ -453,6 +484,7 @@ self.onmessage = async function (ev) {
             } finally {
                 currentRunRequestId = null;
                 rejectStdinWaiter(new Error('run finished'));
+                rejectPagerWaiter(new Error('run finished'));
             }
             return;
         }
@@ -463,6 +495,7 @@ self.onmessage = async function (ev) {
     } catch (err) {
         currentRunRequestId = null;
         rejectStdinWaiter(err);
+        rejectPagerWaiter(err);
         reply(requestId, operation || 'unknown', 'worker_error', {
             message: (err && err.message) || String(err),
             traceback: (err && err.stack) || ''

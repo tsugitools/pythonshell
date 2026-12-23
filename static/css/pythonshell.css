@@ -694,8 +694,26 @@ body.is-splitting #ace-host {
 
 .shell-actions {
     display: flex;
+    align-items: center;
     gap: 0.25rem;
     margin-left: auto;
+}
+
+.shell-page-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-right: 0.25rem;
+    color: var(--shell-text);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    cursor: pointer;
+    user-select: none;
+}
+
+.shell-page-toggle input {
+    margin: 0;
 }
 
 .shell-actions button {
@@ -726,6 +744,13 @@ body.is-splitting #ace-host {
 .shell-output .line-cmd { color: #9ad7b8; }
 .shell-output .line-err { color: #ffb4a8; }
 .shell-output .line-out { color: var(--shell-text); }
+.shell-pager-prompt {
+    padding: 0.15rem 0.75rem 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: #142033;
+    background: #9ad7b8;
+}
 
 .shell-input-row {
     display: flex;

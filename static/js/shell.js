@@ -58,6 +58,9 @@
             type: 'cat'
         };
 
+        var pagingHint =
+            'You can pause output at the end of each page using the Paging option.';
+
         var maze = 'You are in a maze of twisty little passages, all alike.';
         var eggs = {
             whoami:
@@ -103,7 +106,8 @@
                 '',
                 'While a program is running: Stop or Ctrl-C stops it.',
                 'At an input() prompt: Ctrl-D sends end of file.',
-                'Shell buttons: Clear, << jump to top, >> jump to end.'
+                'Shell buttons: Clear, << jump to top, >> jump to end.',
+                'Page: pause at the end of each page. Space next page, q quit.'
             ].join('\n');
         }
 
@@ -149,21 +153,22 @@
             return { ok: true, output: files.join('  ') };
         }
 
-        function cmdCat(args) {
+        function cmdCat(args, cmdName) {
+            cmdName = cmdName || 'cat';
             if (!args.length) {
-                return { ok: false, output: 'shell: cat: missing file operand' };
+                return { ok: false, output: 'shell: ' + cmdName + ': missing file operand' };
             }
             var chunks = [];
             var errors = [];
             for (var i = 0; i < args.length; i++) {
                 var path = workspace.resolvePath(args[i]);
                 if (path == null || path === '.') {
-                    errors.push("shell: cat: '" + args[i] + "': Invalid path");
+                    errors.push("shell: " + cmdName + ": '" + args[i] + "': Invalid path");
                     continue;
                 }
                 var content = workspace.getFile(path);
                 if (content == null) {
-                    errors.push("shell: cat: '" + args[i] + "': No such file");
+                    errors.push("shell: " + cmdName + ": '" + args[i] + "': No such file");
                     continue;
                 }
                 chunks.push(content);
@@ -177,6 +182,20 @@
                 return { ok: false, output: output };
             }
             return { ok: true, output: output };
+        }
+
+        // Undocumented stand-ins. Real less/more are not implemented.
+        function cmdPager(name, args) {
+            if (!args.length) {
+                return { ok: true, output: pagingHint };
+            }
+            var result = cmdCat(args, name);
+            var output = result.output || '';
+            if (output && output.charAt(output.length - 1) !== '\n') {
+                output += '\n';
+            }
+            output += pagingHint;
+            return { ok: result.ok, output: output };
         }
 
         function cmdRm(args) {
@@ -348,6 +367,10 @@
                     break;
                 case 'cat':
                     result = cmdCat(args);
+                    break;
+                case 'less':
+                case 'more':
+                    result = cmdPager(cmd, args);
                     break;
                 case 'rm':
                     result = cmdRm(args);
