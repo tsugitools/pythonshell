@@ -106,7 +106,8 @@
                 '',
                 'While a program is running: Stop or Ctrl-C stops it.',
                 'At an input() prompt: Ctrl-D sends end of file.',
-                'Shell buttons: Clear, << jump to top, >> jump to end.',
+                'Shell buttons: Clear, << jump to top, >> jump to end, Maximize.',
+                'Maximize: Ctrl/Cmd-Shift-E editor, Ctrl/Cmd-Shift-M shell, Escape restore.',
                 'Page: pause at the end of each page. Space next page, q quit.'
             ].join('\n');
         }

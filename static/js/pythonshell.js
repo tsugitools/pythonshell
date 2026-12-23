@@ -23,6 +23,7 @@
     var pagerWaiting = false;
     var pendingStdinPrompt = null;
     var PAGE_STORE_KEY = 'pythonshell-shell-page';
+    var maximizedPane = null;
     var history = [];
     var historyIndex = 0;
     var historyDraft = '';
@@ -1209,6 +1210,7 @@
         pagerWaiting = false;
         pendingStdinPrompt = null;
         hidePagerPrompt();
+        revealShellIfEditorMaximized();
         if (pagingOn()) {
             shellFollow = false;
             scrollPagerToLatestCommand();
@@ -1364,6 +1366,7 @@
         flushEditorToWorkspace();
         appendShell('$ ' + line, 'line-cmd');
         pushShellHistory(line);
+        revealShellIfEditorMaximized();
         if (pagingOn()) {
             shellFollow = false;
             pagerWaiting = false;
@@ -1679,6 +1682,147 @@
         return (cfg.storageKey || 'pythonshell-workspace-v1') + '-shell-height';
     }
 
+    function paneForMaximize(which) {
+        return which === 'shell' ? $('.shell-panel') : $('.editor-panel');
+    }
+
+    function maximizeButton(which) {
+        return which === 'shell' ? $('#btn-shell-max') : $('#btn-editor-max');
+    }
+
+    function maximizeModLabel() {
+        try {
+            if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || '')) return 'Cmd';
+            if (/Mac OS X/.test(navigator.userAgent || '')) return 'Cmd';
+        } catch (e) { /* ignore */ }
+        return 'Ctrl';
+    }
+
+    function maximizeShortcutLabel(which) {
+        return maximizeModLabel() + '-Shift-' + (which === 'shell' ? 'M' : 'E');
+    }
+
+    function setMaximizeButton(which, maximized) {
+        var btn = maximizeButton(which);
+        if (!btn) return;
+        var label = which === 'shell' ? 'shell' : 'editor';
+        var title = (maximized ? 'Restore ' : 'Maximize ') + label +
+            ' (' + maximizeShortcutLabel(which) + ')';
+        btn.setAttribute('aria-pressed', maximized ? 'true' : 'false');
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        var maxIcon = btn.querySelector('.icon-maximize');
+        var restoreIcon = btn.querySelector('.icon-restore');
+        if (maxIcon) maxIcon.hidden = !!maximized;
+        if (restoreIcon) restoreIcon.hidden = !maximized;
+    }
+
+    function resizeAfterMaximize() {
+        if (editor) editor.resize();
+    }
+
+    function restoreMaximize(silent) {
+        if (!maximizedPane) return;
+        var pane = paneForMaximize(maximizedPane);
+        if (pane) pane.classList.remove('is-maximized');
+        setMaximizeButton(maximizedPane, false);
+        maximizedPane = null;
+        var backdrop = $('#maximize-backdrop');
+        if (backdrop) backdrop.hidden = true;
+        document.body.classList.remove('is-maximized');
+        resizeAfterMaximize();
+        if (!silent) announce('Restored split view');
+    }
+
+    function maximizePane(which) {
+        if (which !== 'editor' && which !== 'shell') return;
+        if (maximizedPane === which) {
+            restoreMaximize();
+            return;
+        }
+        if (maximizedPane) restoreMaximize(true);
+        var pane = paneForMaximize(which);
+        var backdrop = $('#maximize-backdrop');
+        if (!pane || !backdrop) return;
+        maximizedPane = which;
+        pane.classList.add('is-maximized');
+        setMaximizeButton(which, true);
+        backdrop.hidden = false;
+        document.body.classList.add('is-maximized');
+        resizeAfterMaximize();
+        announce((which === 'shell' ? 'Shell' : 'Editor') + ' maximized');
+        if (which === 'shell') {
+            var shellInput = $('#shell-input');
+            if (shellInput && !shellInput.disabled) shellInput.focus();
+        } else if (editor) {
+            try { editor.focus(); } catch (e) { /* ignore */ }
+        }
+    }
+
+    function revealShellIfEditorMaximized() {
+        if (maximizedPane === 'editor') restoreMaximize(true);
+    }
+
+    function bindMaximize() {
+        var editorBtn = $('#btn-editor-max');
+        var shellBtn = $('#btn-shell-max');
+        var backdrop = $('#maximize-backdrop');
+        if (editorBtn) {
+            editorBtn.addEventListener('click', function () {
+                maximizePane('editor');
+            });
+        }
+        if (shellBtn) {
+            shellBtn.addEventListener('click', function () {
+                maximizePane('shell');
+            });
+        }
+        setMaximizeButton('editor', false);
+        setMaximizeButton('shell', false);
+        if (backdrop) {
+            backdrop.addEventListener('click', function () {
+                restoreMaximize();
+            });
+        }
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Escape' || !maximizedPane) return;
+            if (document.querySelector('dialog[open]')) return;
+            var menu = $('#overflow-menu');
+            if (menu && !menu.hidden) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            restoreMaximize();
+        }, true);
+        var topbar = $('.topbar');
+        if (topbar) {
+            topbar.addEventListener('click', function (ev) {
+                if (!maximizedPane) return;
+                var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+                if (!btn || !topbar.contains(btn)) return;
+                // Run leaves a maximized shell open so the output stays in view.
+                if (btn.id === 'btn-run' && maximizedPane === 'shell') return;
+                restoreMaximize(true);
+            }, true);
+        }
+        document.addEventListener('keydown', function (ev) {
+            if (ev.altKey || !ev.shiftKey) return;
+            if (!(ev.metaKey || ev.ctrlKey)) return;
+            if (document.querySelector('dialog[open]')) return;
+            var key = ev.key;
+            if (key === 'e' || key === 'E') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                maximizePane('editor');
+                return;
+            }
+            if (key === 'm' || key === 'M') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                maximizePane('shell');
+            }
+        }, true);
+    }
+
     function bindShellSplit() {
         var handle = $('#shell-split');
         var workspaceEl = $('.workspace');
@@ -1883,6 +2027,7 @@
         }
         bindTablistKeys();
         bindShellSplit();
+        bindMaximize();
         loadShellHistory();
         setShellPrompt('$');
         setShellInputLabel('Shell command');

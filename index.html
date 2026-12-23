@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/pythonshell.css?v=13">
+  <link rel="stylesheet" href="static/css/pythonshell.css?v=14">
 </head>
 <body>
   <div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -59,6 +59,7 @@
     </header>
 
     <div class="main">
+      <div id="maximize-backdrop" class="maximize-backdrop" hidden></div>
       <aside class="files-panel" aria-label="Files">
         <div class="panel-head">
           <h2 class="panel-title">Files</h2>
@@ -85,7 +86,13 @@
       <div class="workspace">
         <section class="editor-panel" aria-label="Editor">
           <h2 class="sr-only">Editor</h2>
-          <div id="tabs" class="tabs" role="tablist" aria-label="Open files"></div>
+          <div class="editor-head">
+            <div id="tabs" class="tabs" role="tablist" aria-label="Open files"></div>
+            <button type="button" id="btn-editor-max" class="btn-maximize" title="Maximize editor (Ctrl-Shift-E)" aria-label="Maximize editor" aria-pressed="false">
+              <svg class="icon icon-maximize" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg class="icon icon-restore" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
           <div id="editor-wrap" class="editor-wrap">
             <div id="editor-loading" class="editor-loading" hidden role="status" aria-live="polite">
               <span class="editor-loading-spinner" aria-hidden="true"></span>
@@ -127,6 +134,10 @@
                 <button type="button" id="btn-shell-clear" title="Clear" aria-label="Clear shell">Clear</button>
                 <button type="button" id="btn-shell-top" title="Jump to top" aria-label="Jump to top">&lt;&lt;</button>
                 <button type="button" id="btn-shell-end" title="Jump to end" aria-label="Jump to end">&gt;&gt;</button>
+                <button type="button" id="btn-shell-max" class="btn-maximize" title="Maximize shell (Ctrl-Shift-M)" aria-label="Maximize shell" aria-pressed="false">
+                  <svg class="icon icon-maximize" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg class="icon icon-restore" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
               </div>
             </div>
             <div
@@ -187,6 +198,12 @@
         <code>python hello.py</code> at the <code>$</code> prompt.
         Use <strong>Clear</strong> to empty the shell, <strong>&lt;&lt;</strong> to jump to the top,
         and <strong>&gt;&gt;</strong> to jump to the end.
+        Maximize opens the editor or the shell in a large overlay. The top bar stays usable.
+        Press Escape, Maximize again, or a top-bar button to restore the split.
+        Keyboard: <code>Ctrl-Shift-E</code> maximizes the editor,
+        <code>Ctrl-Shift-M</code> maximizes the shell, and Escape restores the split.
+        On a Mac, use <code>Cmd</code> in place of <code>Ctrl</code>.
+        Run leaves a maximized shell open so you can watch the output.
         Check <strong>Page</strong> to pause output at the end of each page.
         Space shows the next page, and <code>q</code> quits.
       </p>
@@ -355,7 +372,7 @@
   <script src="static/js/vendor/ace/ace.js"></script>
   <script src="static/js/runtime.js?v=3"></script>
   <script src="static/js/workspace.js?v=11"></script>
-  <script src="static/js/shell.js?v=13"></script>
-  <script src="static/js/pythonshell.js?v=29"></script>
+  <script src="static/js/shell.js?v=15"></script>
+  <script src="static/js/pythonshell.js?v=35"></script>
 </body>
 </html>
