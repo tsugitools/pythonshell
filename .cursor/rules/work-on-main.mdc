@@ -1,0 +1,20 @@
+---
+description: Work on main; commit only when the user asks
+alwaysApply: true
+---
+
+# Work on main
+
+This repo has no real CI. Feature branches, pull requests, and pushes are the exception.
+
+Unless the user says otherwise:
+
+- Work on `main`.
+- Do not create a feature branch.
+- Do not open a pull request.
+- Do not push.
+- Do not commit. Wait until the user asks to commit.
+
+If the user asks for a branch, a pull request, a push, or a commit, do that instead.
+
+Never force-push `main`. Never rewrite published `main` history.
