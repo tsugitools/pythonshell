@@ -59,9 +59,10 @@ Installers for tagged releases: [github.com/tsugitools/pythonshell/releases](htt
 1. Open the page — no login required.
 2. Edit `hello.py` or create more files (+ / rename / delete).
 3. Press **Run**, or type `python hello.py` in the shell.
-4. When `input()` runs, answer in the shell (the `$` prompt becomes the Python prompt).
-5. Use `ls`, `rm`, `help`, etc.
-6. Reload the page; the workspace restores from localStorage.
+4. When `input()` runs, answer in the shell (the `$` prompt becomes the Python prompt). `Ctrl-D` sends end of file.
+5. Press **Stop** or `Ctrl-C` to stop a running program.
+6. Use `ls`, `rm`, `help`, etc.
+7. Reload the page; the workspace restores from localStorage.
 
 ## Shell commands
 

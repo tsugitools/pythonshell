@@ -184,7 +184,7 @@
             });
         }
 
-        function respondStdin(line) {
+        function sendStdin(payload) {
             if (!worker || !awaitingStdin || !currentRequestId || !pending) {
                 return false;
             }
@@ -193,11 +193,70 @@
                 protocol_version: PROTOCOL_VERSION,
                 request_id: currentRequestId,
                 operation: 'stdin_response',
-                payload: { line: line == null ? '' : String(line) }
+                payload: payload || {}
             });
             startTimeoutClock(timeoutMsActive, currentRequestId, pending.operation, pending.reject);
             onStatus('running', { operation: 'run', message: 'Running…' });
             return true;
+        }
+
+        function respondStdin(line) {
+            return sendStdin({
+                line: line == null ? '' : String(line),
+                eof: false,
+                interrupt: false
+            });
+        }
+
+        function respondEof() {
+            return sendStdin({ line: '', eof: true, interrupt: false });
+        }
+
+        function interruptStdin() {
+            return sendStdin({ line: '', eof: false, interrupt: true });
+        }
+
+        function abort() {
+            if (!pending || pending.operation !== 'run') {
+                return Promise.resolve(false);
+            }
+            if (awaitingStdin) {
+                interruptStdin();
+                return Promise.resolve(true);
+            }
+
+            var p = pending;
+            var requestId = currentRequestId;
+            var operation = pending.operation;
+            pending = null;
+            currentRequestId = null;
+            awaitingStdin = false;
+            clearTimeoutTimer();
+            onStatus('interrupt', {
+                request_id: requestId,
+                operation: operation,
+                message: 'KeyboardInterrupt'
+            });
+            terminateWorker();
+            var err = new Error('KeyboardInterrupt');
+            err.code = 'interrupt';
+            err.request_id = requestId;
+            err.operation = operation;
+            err.recovered = init()
+                .then(function (msg) {
+                    onStatus('ready', msg);
+                    return msg;
+                })
+                .catch(function (initErr) {
+                    onStatus('worker_error', {
+                        message: (initErr && initErr.message) || String(initErr)
+                    });
+                    throw initErr;
+                });
+            p.reject(err);
+            return err.recovered.then(function () {
+                return true;
+            });
         }
 
         function init() {
@@ -256,7 +315,10 @@
             init: init,
             restart: restart,
             run: run,
+            abort: abort,
             respondStdin: respondStdin,
+            respondEof: respondEof,
+            interruptStdin: interruptStdin,
             isReady: isReady,
             isAwaitingStdin: isAwaitingStdin,
             terminate: terminateWorker

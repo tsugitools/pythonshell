@@ -16,6 +16,8 @@
     var busy = false;
     var awaitingInput = false;
     var inputPrompt = '';
+    var programRunning = false;
+    var aborting = false;
     var history = [];
     var historyIndex = 0;
     var historyDraft = '';
@@ -259,6 +261,7 @@
         }
         var runBtn = $('#btn-run');
         if (runBtn) runBtn.disabled = true;
+        updateAbortButton();
     }
 
     function exitInputMode() {
@@ -289,6 +292,14 @@
             runBtn.disabled = busy || !(runtime && runtime.isReady());
             runBtn.setAttribute('aria-label', 'Run ' + active);
         }
+        updateAbortButton();
+    }
+
+    function updateAbortButton() {
+        var stopBtn = $('#btn-stop');
+        if (!stopBtn) return;
+        stopBtn.hidden = !programRunning;
+        stopBtn.disabled = !programRunning || aborting;
     }
 
     function setBusy(isBusy) {
@@ -299,6 +310,89 @@
         // Restart stays available so a stuck input()/run can be killed.
         if (restartBtn) restartBtn.disabled = !runtime;
         if (shellInput) shellInput.disabled = busy && !awaitingInput;
+        updateAbortButton();
+    }
+
+    function hasCopySelection() {
+        var sel = window.getSelection && window.getSelection();
+        if (sel && String(sel).length) return true;
+        var el = document.activeElement;
+        if (
+            el &&
+            (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') &&
+            typeof el.selectionStart === 'number' &&
+            el.selectionStart !== el.selectionEnd
+        ) {
+            return true;
+        }
+        if (editor && typeof editor.getSelectedText === 'function' && editor.getSelectedText()) {
+            return true;
+        }
+        return false;
+    }
+
+    function submitStdinLine(line) {
+        var shellInput = $('#shell-input');
+        if (shellInput) shellInput.value = '';
+        appendShell((inputPrompt || '') + line, 'line-cmd');
+        exitInputMode();
+        setBusy(true);
+        setStatus('running', 'Running…');
+        if (!runtime.respondStdin(line)) {
+            appendShell('shell: no program is waiting for input', 'line-err');
+            programRunning = false;
+            setBusy(false);
+            setStatus('ready', 'Ready', 'Ready');
+        }
+    }
+
+    function submitStdinEof() {
+        var shellInput = $('#shell-input');
+        var line = shellInput ? shellInput.value : '';
+        if (line) {
+            submitStdinLine(line);
+            return;
+        }
+        if (shellInput) shellInput.value = '';
+        appendShell(inputPrompt || '', 'line-cmd');
+        exitInputMode();
+        setBusy(true);
+        setStatus('running', 'Running…');
+        if (!runtime.respondEof()) {
+            appendShell('shell: no program is waiting for input', 'line-err');
+            programRunning = false;
+            setBusy(false);
+            setStatus('ready', 'Ready', 'Ready');
+        }
+    }
+
+    function abortProgram() {
+        if (!programRunning || aborting || !runtime) return;
+        aborting = true;
+        updateAbortButton();
+        var shellInput = $('#shell-input');
+        if (awaitingInput || runtime.isAwaitingStdin()) {
+            var typed = shellInput ? shellInput.value : '';
+            if (shellInput) shellInput.value = '';
+            appendShell((inputPrompt || '') + typed + '^C', 'line-cmd');
+            exitInputMode();
+            setBusy(true);
+            setStatus('running', 'Running…');
+            if (!runtime.interruptStdin()) {
+                runtime.abort();
+            }
+            aborting = false;
+            updateAbortButton();
+            return;
+        }
+        appendShell('^C', 'line-cmd');
+        setStatus('running', 'Stopping…', 'Stopping program');
+        Promise.resolve(runtime.abort())
+            .catch(function () { /* runEntry presents the abort */ })
+            .then(function () {
+                aborting = false;
+                updateAbortButton();
+            });
     }
 
     function appendShell(text, className) {
@@ -390,6 +484,25 @@
             ev.preventDefault();
             ev.stopPropagation();
             saveActiveFile();
+        }, true);
+    }
+
+    function bindAbortShortcuts() {
+        document.addEventListener('keydown', function (ev) {
+            if (ev.metaKey || ev.altKey || !ev.ctrlKey) return;
+            var key = ev.key;
+            if (key === 'c' || key === 'C') {
+                if (!programRunning) return;
+                if (hasCopySelection()) return;
+                ev.preventDefault();
+                abortProgram();
+                return;
+            }
+            if (key === 'd' || key === 'D') {
+                if (!awaitingInput && !(runtime && runtime.isAwaitingStdin())) return;
+                ev.preventDefault();
+                submitStdinEof();
+            }
         }, true);
     }
 
@@ -956,6 +1069,8 @@
 
         exitInputMode();
         resetOutputAnnounce();
+        programRunning = true;
+        aborting = false;
         setBusy(true);
         setStatus('running', 'Running…', 'Running ' + entry);
 
@@ -988,6 +1103,14 @@
                             setBusy(false);
                         });
                     }
+                } else if (err && err.code === 'interrupt') {
+                    appendShell('KeyboardInterrupt', 'line-err');
+                    setStatus('ready', 'Ready', 'Program stopped');
+                    if (err.recovered) {
+                        return err.recovered.then(function () {
+                            setStatus('ready', 'Ready', 'Program stopped');
+                        });
+                    }
                 } else {
                     appendShell((err && err.message) || String(err), 'line-err');
                     setStatus('error', 'Error');
@@ -996,10 +1119,14 @@
             })
             .then(
                 function (msg) {
+                    programRunning = false;
+                    aborting = false;
                     setBusy(false);
                     return msg;
                 },
                 function (err) {
+                    programRunning = false;
+                    aborting = false;
                     setBusy(false);
                     throw err;
                 }
@@ -1131,15 +1258,7 @@
                 var line = input.value;
                 input.value = '';
                 if (awaitingInput || (runtime && runtime.isAwaitingStdin())) {
-                    appendShell((inputPrompt || '') + line, 'line-cmd');
-                    exitInputMode();
-                    setBusy(true);
-                    setStatus('running', 'Running…');
-                    if (!runtime.respondStdin(line)) {
-                        appendShell('shell: no program is waiting for input', 'line-err');
-                        setBusy(false);
-                        setStatus('ready', 'Ready', 'Ready');
-                    }
+                    submitStdinLine(line);
                     return;
                 }
                 execShellLine(line);
@@ -1268,8 +1387,12 @@
         bindPwaInstall();
         bindOverflowMenu();
         $('#btn-run').addEventListener('click', onRunClick);
+        var stopBtn = $('#btn-stop');
+        if (stopBtn) stopBtn.addEventListener('click', abortProgram);
         $('#btn-restart').addEventListener('click', function () {
             exitInputMode();
+            programRunning = false;
+            aborting = false;
             setBusy(true);
             setStatus('loading', 'Restarting…', 'Restarting runtime');
             runtime
@@ -1531,6 +1654,9 @@
                 } else if (status === 'timeout') {
                     exitInputMode();
                     setStatus('error', 'Timed out', 'Execution timed out');
+                } else if (status === 'interrupt') {
+                    exitInputMode();
+                    setStatus('running', 'Stopping…', 'Stopping program');
                 } else if (status === 'worker_error') {
                     exitInputMode();
                     setStatus('error', 'Runtime error', 'Runtime error');
@@ -1561,6 +1687,7 @@
 
         bindButtons();
         bindSaveShortcut();
+        bindAbortShortcuts();
         bindShellInput();
         bindTablistKeys();
         bindShellSplit();

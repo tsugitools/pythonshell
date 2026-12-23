@@ -210,9 +210,15 @@ h2.panel-title {
 }
 
 #btn-run,
+#btn-stop,
 #btn-overflow {
     height: 2.15rem;
     box-sizing: border-box;
+}
+
+#btn-stop {
+    color: var(--danger);
+    border-color: var(--danger);
 }
 
 #btn-overflow {
