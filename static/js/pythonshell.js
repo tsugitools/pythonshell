@@ -19,6 +19,7 @@
     var programRunning = false;
     var aborting = false;
     var sawStderr = false;
+    var shellFollow = true;
     var history = [];
     var historyIndex = 0;
     var historyDraft = '';
@@ -396,6 +397,24 @@
             });
     }
 
+    function shellNearBottom(out) {
+        return out.scrollHeight - out.scrollTop - out.clientHeight < 24;
+    }
+
+    function jumpShellTop() {
+        var out = $('#shell-output');
+        if (!out) return;
+        shellFollow = false;
+        out.scrollTop = 0;
+    }
+
+    function jumpShellEnd() {
+        var out = $('#shell-output');
+        if (!out) return;
+        shellFollow = true;
+        out.scrollTop = out.scrollHeight;
+    }
+
     function appendShell(text, className) {
         var out = $('#shell-output');
         if (!out || text == null || text === '') return;
@@ -403,7 +422,7 @@
         div.className = className || 'line-out';
         div.textContent = text;
         out.appendChild(div);
-        out.scrollTop = out.scrollHeight;
+        if (shellFollow) out.scrollTop = out.scrollHeight;
         if (className === 'line-err') {
             // Short polite summary; full text remains in the log for review.
             var summary = String(text).split('\n')[0];
@@ -415,6 +434,7 @@
     function clearShell() {
         var out = $('#shell-output');
         if (out) out.innerHTML = '';
+        shellFollow = true;
     }
 
     function formatException(exc) {
@@ -1391,6 +1411,18 @@
         $('#btn-run').addEventListener('click', onRunClick);
         var stopBtn = $('#btn-stop');
         if (stopBtn) stopBtn.addEventListener('click', abortProgram);
+        var shellOut = $('#shell-output');
+        if (shellOut) {
+            shellOut.addEventListener('scroll', function () {
+                shellFollow = shellNearBottom(shellOut);
+            });
+        }
+        var clearBtn = $('#btn-shell-clear');
+        if (clearBtn) clearBtn.addEventListener('click', clearShell);
+        var topBtn = $('#btn-shell-top');
+        if (topBtn) topBtn.addEventListener('click', jumpShellTop);
+        var endBtn = $('#btn-shell-end');
+        if (endBtn) endBtn.addEventListener('click', jumpShellEnd);
         $('#btn-restart').addEventListener('click', function () {
             exitInputMode();
             programRunning = false;

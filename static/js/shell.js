@@ -102,7 +102,8 @@
                 '  clear             Clear the shell',
                 '',
                 'While a program is running: Stop or Ctrl-C stops it.',
-                'At an input() prompt: Ctrl-D sends end of file.'
+                'At an input() prompt: Ctrl-D sends end of file.',
+                'Shell buttons: Clear, << jump to top, >> jump to end.'
             ].join('\n');
         }
 
